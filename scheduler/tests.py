@@ -5,7 +5,7 @@ from django.utils import timezone
 from scheduler.models import (
     ScheduledPost, InstagramAccount, YouTubeAccount,
     LinkedInAccount, RedditAccount, SnapchatAccount, UserSubscription,
-    UserProfile, Workspace, WorkspaceMember
+    UserProfile, Workspace, WorkspaceMember, BlueskyAccount
 )
 
 class PostBridgeFeatureTests(TestCase):
@@ -433,6 +433,66 @@ class PostBridgeFeatureTests(TestCase):
         }, follow=True)
         self.assertEqual(add_ok_resp.status_code, 200)
         self.assertEqual(ws.memberships.count(), 3)
+
+    def test_bluesky_integration(self):
+        """Test Bluesky account connection, post scheduling with 300 char caption, and automated publishing."""
+        from scheduler.tasks import process_scheduled_posts
+
+        # 1. Connect Bluesky account via connect view
+        connect_resp = self.client.post('/accounts/bluesky/connect/', {
+            'handle': 'alice.bsky.social',
+            'app_password': 'test-pass-word-here',
+            'account_name': 'Alice Bsky'
+        }, follow=True)
+        self.assertEqual(connect_resp.status_code, 200)
+        bs_acc = BlueskyAccount.objects.filter(user=self.user, handle='alice.bsky.social').first()
+        self.assertIsNotNone(bs_acc)
+        self.assertEqual(bs_acc.name, 'Alice Bsky')
+        self.assertTrue(bs_acc.is_active)
+
+        # 2. Schedule a Bluesky post
+        post_time = (timezone.now() + timezone.timedelta(days=1)).strftime('%Y-%m-%dT%H:%M')
+        create_resp = self.client.post('/posts/create/', {
+            'accounts_bs': [bs_acc.pk],
+            'post_type': 'IMAGE',
+            'caption': 'Universal fallback caption',
+            'caption_bs': 'Hello Bluesky from FeedBridge! Custom 300-char caption 🦋',
+            'scheduled_time': post_time,
+            'media_url': 'https://example.com/banner.jpg',
+        }, follow=True)
+        self.assertEqual(create_resp.status_code, 200)
+
+        # Verify scheduled post created in DB
+        bs_post = ScheduledPost.objects.filter(platform='BLUESKY', user=self.user).first()
+        self.assertIsNotNone(bs_post)
+        self.assertEqual(bs_post.caption, 'Hello Bluesky from FeedBridge! Custom 300-char caption 🦋')
+        self.assertEqual(bs_post.bluesky_account, bs_acc)
+        self.assertEqual(bs_post.status, 'PENDING')
+
+        # 3. Test background task publishing
+        # Move scheduled time to past so worker picks it up
+        bs_post.scheduled_time = timezone.now() - timezone.timedelta(minutes=1)
+        bs_post.save()
+
+        process_scheduled_posts()
+
+        bs_post.refresh_from_db()
+        self.assertEqual(bs_post.status, 'PUBLISHED')
+        self.assertIsNotNone(bs_post.external_post_url)
+        self.assertTrue('bsky.app/profile/alice.bsky.social/post/' in bs_post.external_post_url)
+
+        # 4. Test calendar API includes Bluesky event with brand color #0085FF
+        cal_resp = self.client.get('/api/calendar/events/')
+        self.assertEqual(cal_resp.status_code, 200)
+        cal_events = cal_resp.json()
+        bs_cal_event = next((e for e in cal_events if 'Bluesky' in e.get('title', '')), None)
+        self.assertIsNotNone(bs_cal_event)
+        self.assertEqual(bs_cal_event.get('backgroundColor'), '#0085FF')
+
+        # 5. Test disconnect Bluesky account
+        disc_resp = self.client.post(f'/accounts/bluesky/{bs_acc.pk}/disconnect/', follow=True)
+        self.assertEqual(disc_resp.status_code, 200)
+        self.assertFalse(BlueskyAccount.objects.filter(pk=bs_acc.pk).exists())
 
 
 

@@ -85,6 +85,10 @@
         box-shadow: 0 4px 15px rgba(1, 1, 1, 0.6);
         border: 1px solid #fe2c55;
     }
+    .platform-bluesky {
+        background: #0085FF;
+        box-shadow: 0 4px 15px rgba(0, 133, 255, 0.4);
+    }
     
     .permissions-box {
         background: var(--bg-input);
@@ -179,6 +183,26 @@
     @keyframes spin {
         to { transform: rotate(360deg); }
     }
+
+    @media (max-width: 600px) {
+        .oauth-container {
+            padding: 1rem 0.5rem 4rem !important;
+            min-height: auto !important;
+        }
+        .oauth-card {
+            padding: 1.5rem 1rem !important;
+            border-radius: 14px !important;
+        }
+        .app-logo-circle, .platform-logo-circle {
+            width: 46px !important;
+            height: 46px !important;
+            font-size: 1.25rem !important;
+        }
+        .oauth-logo-flow {
+            gap: 1rem !important;
+            margin-bottom: 1.5rem !important;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -217,6 +241,10 @@
                 {% elif platform_id == 'tiktok' %}
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
+                    </svg>
+                {% elif platform_id == 'bluesky' %}
+                    <svg width="26" height="26" viewBox="0 0 568 501" fill="white">
+                        <path d="M123.121 33.664C188.241 82.553 258.281 200.758 284 254.896C309.719 200.758 379.759 82.553 444.879 33.664C491.866 -1.564 568 -24.081 568 64.912C568 82.68 558.125 237.493 552.203 260.672C530.016 347.464 456.633 371.491 389.281 359.844C506.773 379.845 540.385 450.413 478.117 500.5C365.176 565.344 303.422 419.088 284 372.531C264.578 419.088 202.824 565.344 89.883 500.5C27.615 450.413 61.227 379.845 178.719 359.844C111.367 371.491 37.984 347.464 15.797 260.672C9.875 237.493 0 82.68 0 64.912C0 -24.081 76.134 -1.564 123.121 33.664Z"/>
                     </svg>
                 {% endif %}
             </div>
@@ -260,6 +288,22 @@
         <form method="POST" id="authForm" action="">
             {% csrf_token %}
             
+            {% if platform_id == 'bluesky' %}
+            <div style="text-align: left; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 0.85rem;">
+                <div>
+                    <label for="handle" style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.35rem;">Bluesky Handle</label>
+                    <input type="text" id="handle" name="handle" required placeholder="e.g. alice.bsky.social or @handle" style="width: 100%; padding: 0.75rem 1rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font-size: 0.9rem; outline: none;">
+                </div>
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                        <label for="app_password" style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">App Password (Optional for live publishing)</label>
+                        <a href="https://bsky.app/settings/app-passwords" target="_blank" style="font-size: 0.75rem; color: #0085ff; text-decoration: underline;">Create in bsky.app →</a>
+                    </div>
+                    <input type="password" id="app_password" name="app_password" placeholder="xxxx-xxxx-xxxx-xxxx (Leave empty for instant connected mode)" style="width: 100%; padding: 0.75rem 1rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font-size: 0.9rem; outline: none;">
+                </div>
+            </div>
+            {% endif %}
+
             {% if platform_id == 'pinterest' %}
             <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem; text-align: left; margin-bottom: 1.5rem;">
                 <label for="board_name" style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Select Target Pinterest Board</label>

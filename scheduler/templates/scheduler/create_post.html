@@ -223,25 +223,30 @@
         display: flex;
         flex-direction: column;
         align-items: center;
+        width: 100%;
+        overflow: hidden;
     }
 
     .phone-mockup {
-        width: 320px;
-        height: 600px;
+        width: 100%;
+        max-width: 310px;
+        height: 540px;
         background: #0f172a;
-        border-radius: 40px;
-        border: 10px solid #1e293b;
+        border-radius: 36px;
+        border: 8px solid #1e293b;
         position: relative;
         overflow: hidden;
         box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.25);
         color: #fff;
+        margin: 0 auto;
+        box-sizing: border-box;
     }
 
     .phone-notch {
-        width: 120px;
-        height: 22px;
+        width: 110px;
+        height: 20px;
         background: #1e293b;
-        border-radius: 0 0 14px 14px;
+        border-radius: 0 0 12px 12px;
         position: absolute;
         top: 0;
         left: 50%;
@@ -255,6 +260,37 @@
         background: #000;
         position: relative;
         overflow-y: auto;
+    }
+
+    /* Mockup Switcher Bar */
+    .mockup-switcher-bar {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 1rem;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+    .mockup-switcher-bar::-webkit-scrollbar {
+        display: none;
+    }
+    .mockup-pill {
+        border-radius: 999px;
+        padding: 0.25rem 0.65rem;
+        font-size: 0.75rem;
+        flex-shrink: 0;
+        cursor: pointer;
+        border: 1px solid #e2e8f0;
+        background: #f1f5f9;
+        color: #0f172a;
+        transition: all 0.15s ease;
+    }
+    .mockup-pill.active {
+        background: #0f172a;
+        color: #fff;
+        border-color: #0f172a;
     }
 
     /* Switch toggle */
@@ -279,6 +315,90 @@
     }
     input:checked + .toggle-slider { background-color: #22c55e; }
     input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+    /* Mobile Responsive Optimizations */
+    @media (max-width: 768px) {
+        .studio-container {
+            padding: 0;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+        }
+        input[type="text"], input[type="url"], input[type="date"], input[type="time"], textarea, select {
+            font-size: 16px !important;
+        }
+        .schedule-inputs-grid {
+            grid-template-columns: 1fr !important;
+            gap: 0.65rem !important;
+        }
+        .channels-bar {
+            padding: 0.85rem 0.75rem;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .channels-bar-header {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 0.5rem;
+        }
+        .channels-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            width: 100%;
+            font-size: 0.8rem;
+        }
+        .channels-avatars-list {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x;
+            padding-bottom: 8px;
+            scrollbar-width: thin;
+            width: 100% !important;
+        }
+        .channel-avatar-item {
+            flex-shrink: 0;
+        }
+        .channel-avatar-circle {
+            width: 42px;
+            height: 42px;
+            font-size: 0.8rem;
+        }
+        .channel-tabs {
+            scrollbar-width: none;
+            gap: 0.35rem;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x;
+            width: 100% !important;
+        }
+        .channel-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        .channel-tab-pill {
+            flex-shrink: 0;
+            padding: 0.4rem 0.65rem;
+            font-size: 0.78rem;
+        }
+        .white-card {
+            padding: 1rem 0.85rem;
+            border-radius: 12px;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .phone-mockup {
+            max-width: 275px;
+            height: 470px;
+            border-width: 6px;
+            border-radius: 28px;
+        }
+        #mockupMediaBox {
+            height: 270px !important;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -289,12 +409,12 @@
     <div class="channels-bar">
         <div class="channels-bar-header">
             <span class="channels-label">Publishing to (<span id="selectedCountText">0</span> selected)</span>
-            <div style="display: flex; gap: 0.75rem; align-items: center; font-size: 0.82rem;">
+            <div class="channels-bar-actions" style="display: flex; gap: 0.65rem; align-items: center; font-size: 0.82rem; flex-wrap: wrap;">
                 <button type="button" onclick="selectAllAccounts(true)" style="background: none; border: none; color: #22c55e; font-weight: 600; cursor: pointer;">Select All</button>
                 <span style="color: #cbd5e1;">•</span>
                 <button type="button" onclick="selectAllAccounts(false)" style="background: none; border: none; color: #64748b; font-weight: 500; cursor: pointer;">Clear</button>
                 <span style="color: #cbd5e1;">•</span>
-                <a href="{% url 'account_list' %}" style="color: #0f172a; text-decoration: underline; font-weight: 500;">+ Connect Accounts</a>
+                <a href="{% url 'account_list' %}" style="color: #0f172a; text-decoration: underline; font-weight: 600;">+ Connect Accounts</a>
             </div>
         </div>
 
@@ -372,6 +492,15 @@
             <div class="channel-avatar-item active" data-platform="sc" data-id="{{ sc.id }}" onclick="toggleChannel(this)" title="Snapchat: {{ sc.name }}">
                 <div class="channel-avatar-circle" style="background: #fffc00; color: #000;">SC</div>
                 <div class="channel-mini-badge badge-sc">👻</div>
+                <div class="channel-check-badge">✓</div>
+            </div>
+            {% endfor %}
+
+            <!-- Bluesky (AT Protocol) -->
+            {% for bs in bluesky_accounts %}
+            <div class="channel-avatar-item active" data-platform="bs" data-id="{{ bs.id }}" onclick="toggleChannel(this)" title="Bluesky: @{{ bs.handle }}">
+                <div class="channel-avatar-circle" style="background: #0085ff; color: #fff;">BS</div>
+                <div class="channel-mini-badge" style="background: #0085ff; color: #fff;">🦋</div>
                 <div class="channel-check-badge">✓</div>
             </div>
             {% endfor %}
@@ -453,6 +582,7 @@
                             <button type="button" class="channel-tab-pill" onclick="switchPlatformTab('x')">𝕏 Twitter</button>
                             <button type="button" class="channel-tab-pill" onclick="switchPlatformTab('tt')">🎵 TikTok</button>
                             <button type="button" class="channel-tab-pill" onclick="switchPlatformTab('li')">💼 LinkedIn</button>
+                            <button type="button" class="channel-tab-pill" onclick="switchPlatformTab('bs')">🦋 Bluesky</button>
                         </div>
 
                         <!-- Instagram Tab -->
@@ -486,6 +616,15 @@
                         <div id="tab-li" class="platform-tab-pane" style="display: none;">
                             <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">LinkedIn Post Commentary</label>
                             <textarea name="caption_linkedin" id="caption_linkedin" rows="4" placeholder="Professional summary and commentary..." style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.9rem; background: #fafafa;"></textarea>
+                        </div>
+
+                        <!-- Bluesky Tab (300 Char Limit) -->
+                        <div id="tab-bs" class="platform-tab-pane" style="display: none;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                                <label style="font-weight: 600; font-size: 0.85rem;">🦋 Bluesky Post Content</label>
+                                <span id="bsCharCounter" style="font-size: 0.75rem; color: #0085ff; font-weight: 700;">300 chars left</span>
+                            </div>
+                            <textarea name="caption_bs" id="caption_bs" rows="3" maxlength="300" placeholder="Post text for the AT Protocol feed..." oninput="updateBsCounter(this.value)" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.9rem; background: #fafafa;"></textarea>
                         </div>
                     </div>
 
@@ -549,47 +688,57 @@
                 </div>
 
                 <!-- Live Smartphone Mockup Preview (iPhone Frame) -->
-                <div class="white-card" style="padding: 1.25rem; display: flex; flex-direction: column; align-items: center;">
-                    <div style="display: flex; gap: 0.4rem; margin-bottom: 1rem; width: 100%; justify-content: center;">
-                        <button type="button" class="btn btn-xs" onclick="setMockupMode('ig')" style="border-radius: 999px; padding: 0.25rem 0.65rem; background: #0f172a; color: #fff; font-size: 0.75rem;">Instagram</button>
-                        <button type="button" class="btn btn-xs" onclick="setMockupMode('tt')" style="border-radius: 999px; padding: 0.25rem 0.65rem; background: #f1f5f9; color: #0f172a; font-size: 0.75rem;">TikTok</button>
-                        <button type="button" class="btn btn-xs" onclick="setMockupMode('yt')" style="border-radius: 999px; padding: 0.25rem 0.65rem; background: #f1f5f9; color: #0f172a; font-size: 0.75rem;">YouTube</button>
-                        <button type="button" class="btn btn-xs" onclick="setMockupMode('x')" style="border-radius: 999px; padding: 0.25rem 0.65rem; background: #f1f5f9; color: #0f172a; font-size: 0.75rem;">𝕏</button>
-                        <button type="button" class="btn btn-xs" onclick="setMockupMode('li')" style="border-radius: 999px; padding: 0.25rem 0.65rem; background: #f1f5f9; color: #0f172a; font-size: 0.75rem;">LinkedIn</button>
+                <div class="white-card phone-mockup-card" style="padding: 1.25rem;">
+                    <div class="mockup-header-bar" onclick="togglePhoneMockup()" style="display: flex; justify-content: space-between; align-items: center; width: 100%; cursor: pointer; margin-bottom: 0.85rem; user-select: none;">
+                        <span style="font-weight: 700; font-size: 0.95rem; color: #0f172a; display: flex; align-items: center; gap: 0.4rem;">
+                            📱 Live Phone Preview
+                        </span>
+                        <span id="mockupToggleText" style="font-size: 0.78rem; color: #64748b; font-weight: 600; background: #f1f5f9; padding: 0.2rem 0.55rem; border-radius: 999px;">Hide ▴</span>
                     </div>
 
-                    <div class="phone-mockup">
-                        <div class="phone-notch"></div>
-                        <div class="phone-screen" id="phoneScreen">
-                            
-                            <!-- Mockup Header -->
-                            <div style="padding: 30px 14px 10px; display: flex; align-items: center; justify-content: space-between; z-index: 5;">
-                                <div style="display: flex; align-items: center; gap: 0.4rem;">
-                                    <div style="width: 24px; height: 24px; border-radius: 50%; background: #22c55e; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">PB</div>
-                                    <span style="font-size: 0.75rem; font-weight: 700;">your_profile</span>
-                                </div>
-                                <span style="font-size: 0.8rem; letter-spacing: 2px;">•••</span>
-                            </div>
+                    <div id="mockupCollapsibleContent" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+                        <div class="mockup-switcher-bar">
+                            <button type="button" class="btn btn-xs mockup-pill active" onclick="setMockupMode('ig', this)">Instagram</button>
+                            <button type="button" class="btn btn-xs mockup-pill" onclick="setMockupMode('tt', this)">TikTok</button>
+                            <button type="button" class="btn btn-xs mockup-pill" onclick="setMockupMode('yt', this)">YouTube</button>
+                            <button type="button" class="btn btn-xs mockup-pill" onclick="setMockupMode('x', this)">𝕏</button>
+                            <button type="button" class="btn btn-xs mockup-pill" onclick="setMockupMode('li', this)">LinkedIn</button>
+                            <button type="button" class="btn btn-xs mockup-pill" onclick="setMockupMode('bs', this)">Bluesky</button>
+                        </div>
 
-                            <!-- Mockup Media Area -->
-                            <div id="mockupMediaBox" style="width: 100%; height: 380px; background: #111; display: flex; align-items: center; justify-content: center; position: relative;">
-                                <span id="mockupPlaceholder" style="font-size: 0.8rem; color: #64748b;">No Media Selected</span>
-                                <video id="mockupVideo" loop muted autoplay style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
-                                <img id="mockupImage" src="" alt="preview" style="width: 100%; height: 100%; object-fit: cover; display: none;">
-                            </div>
-
-                            <!-- Mockup Caption Area -->
-                            <div style="padding: 10px 14px; font-size: 0.75rem;">
-                                <div style="display: flex; gap: 0.75rem; margin-bottom: 0.4rem;">
-                                    <span>❤️</span>
-                                    <span>💬</span>
-                                    <span>↗️</span>
+                        <div class="phone-mockup">
+                            <div class="phone-notch"></div>
+                            <div class="phone-screen" id="phoneScreen">
+                                
+                                <!-- Mockup Header -->
+                                <div style="padding: 30px 14px 10px; display: flex; align-items: center; justify-content: space-between; z-index: 5;">
+                                    <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                        <div style="width: 24px; height: 24px; border-radius: 50%; background: #22c55e; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">PB</div>
+                                        <span style="font-size: 0.75rem; font-weight: 700;">your_profile</span>
+                                    </div>
+                                    <span style="font-size: 0.8rem; letter-spacing: 2px;">•••</span>
                                 </div>
-                                <div id="mockupCaption" style="line-height: 1.4; color: #e2e8f0; word-break: break-word;">
-                                    Your caption will show up right here in real time...
-                                </div>
-                            </div>
 
+                                <!-- Mockup Media Area -->
+                                <div id="mockupMediaBox" style="width: 100%; height: 380px; background: #111; display: flex; align-items: center; justify-content: center; position: relative;">
+                                    <span id="mockupPlaceholder" style="font-size: 0.8rem; color: #64748b;">No Media Selected</span>
+                                    <video id="mockupVideo" loop muted autoplay style="width: 100%; height: 100%; object-fit: cover; display: none;"></video>
+                                    <img id="mockupImage" src="" alt="preview" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+                                </div>
+
+                                <!-- Mockup Caption Area -->
+                                <div style="padding: 10px 14px; font-size: 0.75rem;">
+                                    <div style="display: flex; gap: 0.75rem; margin-bottom: 0.4rem;">
+                                        <span>❤️</span>
+                                        <span>💬</span>
+                                        <span>↗️</span>
+                                    </div>
+                                    <div id="mockupCaption" style="line-height: 1.4; color: #e2e8f0; word-break: break-word;">
+                                        Your caption will show up right here in real time...
+                                    </div>
+                                </div>
+
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -608,7 +757,7 @@
                     </div>
 
                     <div id="scheduleInputsSection">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div class="schedule-inputs-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                             <div>
                                 <label style="display: block; font-size: 0.75rem; font-weight: 600; color: #64748b; margin-bottom: 0.25rem;">Date</label>
                                 <input type="date" name="scheduled_date" id="scheduledDateInput" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.55rem; font-size: 0.85rem; background: #fafafa;">
@@ -761,14 +910,34 @@ function toggleScheduleOptions(isScheduled) {
 }
 
 // Mockup Switcher
-function setMockupMode(platform) {
+function setMockupMode(platform, elem) {
     const screen = document.getElementById('phoneScreen');
+    if (elem) {
+        document.querySelectorAll('.mockup-pill').forEach(b => b.classList.remove('active'));
+        elem.classList.add('active');
+    }
     if (platform === 'x') {
         screen.style.background = '#000';
     } else if (platform === 'li') {
         screen.style.background = '#1b1f23';
+    } else if (platform === 'bs') {
+        screen.style.background = '#0b101b';
     } else {
         screen.style.background = '#000';
+    }
+}
+
+// Collapsible Mobile Mockup
+function togglePhoneMockup() {
+    const content = document.getElementById('mockupCollapsibleContent');
+    const txt = document.getElementById('mockupToggleText');
+    if (!content) return;
+    if (content.style.display === 'none') {
+        content.style.display = 'flex';
+        if (txt) txt.innerText = 'Hide ▴';
+    } else {
+        content.style.display = 'none';
+        if (txt) txt.innerText = 'Show ▾';
     }
 }
 
@@ -795,6 +964,15 @@ function updateXCounter(val) {
     const el = document.getElementById('xCharCounter');
     el.innerText = `${remaining} chars left`;
     el.style.color = remaining < 0 ? '#ef4444' : '#22c55e';
+}
+
+function updateBsCounter(val) {
+    const remaining = 300 - val.length;
+    const el = document.getElementById('bsCharCounter');
+    if (el) {
+        el.innerText = `${remaining} chars left`;
+        el.style.color = remaining < 0 ? '#ef4444' : '#0085ff';
+    }
 }
 
 // AI Caption Generator

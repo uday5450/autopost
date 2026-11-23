@@ -3,9 +3,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="FeedBridge is the #1 social media scheduler and cross-posting automation platform. Schedule and auto-publish content simultaneously across Instagram, YouTube Shorts, TikTok, X, LinkedIn, Facebook, and Pinterest with built-in AI caption generator and smart calendar.">
-    <meta name="keywords" content="social media scheduler, cross post instagram youtube tiktok, FeedBridge, social media management software, auto post scheduler, social media automation, bulk video scheduler, AI caption generator">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="FeedBridge is the #1 social media scheduler and cross-posting automation platform. Schedule and auto-publish content simultaneously across Instagram, YouTube Shorts, TikTok, X, LinkedIn, Facebook, Pinterest, and Bluesky with built-in AI caption generator and smart calendar.">
+    <meta name="keywords" content="social media scheduler, cross post instagram youtube tiktok bluesky, FeedBridge, social media management software, auto post scheduler, social media automation, bulk video scheduler, AI caption generator">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://feedbridge.io/">
     <title>FeedBridge — Schedule Once. Publish Everywhere.</title>
@@ -15,14 +15,14 @@
     <meta property="og:url" content="https://feedbridge.io/">
     <meta property="og:site_name" content="FeedBridge">
     <meta property="og:title" content="FeedBridge — The Modern Social Media Scheduler & Automation Platform">
-    <meta property="og:description" content="Schedule once, publish everywhere. Post seamlessly across Instagram, YouTube Shorts, TikTok, X, LinkedIn, Facebook, and Pinterest.">
+    <meta property="og:description" content="Schedule once, publish everywhere. Post seamlessly across Instagram, YouTube Shorts, TikTok, X, LinkedIn, Facebook, Pinterest, and Bluesky.">
     <meta property="og:image" content="https://feedbridge.io/static/scheduler/images/og-feedbridge.png">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://feedbridge.io/">
     <meta name="twitter:title" content="FeedBridge — #1 Social Media Automation & Cross-Posting Platform">
-    <meta name="twitter:description" content="Schedule once, publish everywhere. One studio for Instagram, YouTube, TikTok, LinkedIn, Facebook, and Pinterest.">
+    <meta name="twitter:description" content="Schedule once, publish everywhere. One studio for Instagram, YouTube, TikTok, LinkedIn, Facebook, Pinterest, and Bluesky.">
     <meta name="twitter:image" content="https://feedbridge.io/static/scheduler/images/og-feedbridge.png">
 
     <!-- Schema.org JSON-LD Structured Data for Google Rich Snippets -->
@@ -41,7 +41,7 @@
         "priceCurrency": "USD",
         "category": "Free Plan Available"
       },
-      "description": "FeedBridge is a multi-platform social media scheduler allowing creators, agencies, and businesses to publish content across Instagram, YouTube, TikTok, X, LinkedIn, Facebook, and Pinterest simultaneously.",
+      "description": "FeedBridge is a multi-platform social media scheduler allowing creators, agencies, and businesses to publish content across Instagram, YouTube, TikTok, X, LinkedIn, Facebook, Pinterest, and Bluesky simultaneously.",
       "featureList": [
         "Multi-platform cross-posting",
         "Direct API publishing for Instagram Reels & YouTube Shorts",
@@ -102,7 +102,7 @@
             --transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -110,6 +110,10 @@
 
         html {
             scroll-behavior: smooth;
+            overflow-x: hidden !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box;
         }
 
         body {
@@ -117,19 +121,37 @@
             background-color: var(--bg-primary);
             color: var(--text-primary);
             line-height: 1.6;
-            overflow-x: hidden;
+            overflow-x: hidden !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            position: relative !important;
+            box-sizing: border-box;
             -webkit-font-smoothing: antialiased;
+            touch-action: pan-y;
         }
 
         .container {
+            width: 100%;
             max-width: 1200px;
             margin: 0 auto;
             padding: 0 1.5rem;
             position: relative;
             z-index: 2;
+            box-sizing: border-box;
         }
 
-        /* Ambient Pastel Glowing Orbs in Background (Light Mode style) */
+        /* Ambient Pastel Glowing Orbs in Background - Strictly Wrapped */
+        .glow-orb-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
         .glow-orb-1 {
             position: absolute;
             top: -10%;
@@ -137,9 +159,7 @@
             width: 600px;
             height: 600px;
             background: radial-gradient(circle, rgba(34, 197, 94, 0.08) 0%, transparent 70%);
-            z-index: 1;
             filter: blur(80px);
-            pointer-events: none;
         }
 
         .glow-orb-2 {
@@ -149,9 +169,7 @@
             width: 700px;
             height: 700px;
             background: radial-gradient(circle, rgba(236, 72, 153, 0.06) 0%, transparent 70%);
-            z-index: 1;
             filter: blur(80px);
-            pointer-events: none;
         }
 
         .glow-orb-3 {
@@ -161,9 +179,7 @@
             width: 500px;
             height: 500px;
             background: radial-gradient(circle, rgba(56, 189, 248, 0.06) 0%, transparent 70%);
-            z-index: 1;
             filter: blur(80px);
-            pointer-events: none;
         }
 
         /* Header Navigation */
@@ -637,6 +653,7 @@
         .color-x { color: #0f172a; }
         .color-pinterest { color: #e60023; }
         .color-tiktok { color: #fe2c55; }
+        .color-bluesky { color: #0085ff; }
 
         /* Features Section */
         .features {
@@ -905,6 +922,9 @@
         }
 
         @media (max-width: 900px) {
+            .glow-orb-wrapper {
+                display: none !important;
+            }
             .platforms-grid {
                 grid-template-columns: repeat(3, 1fr);
                 gap: 1.2rem;
@@ -915,10 +935,10 @@
             }
             .pricing-wrap {
                 grid-template-columns: 1fr;
-                gap: 2.5rem;
+                gap: 2rem;
             }
             .hero-title {
-                font-size: 3rem;
+                font-size: 2.75rem;
             }
             .mockup-body {
                 grid-template-columns: 1fr;
@@ -932,35 +952,360 @@
             }
         }
 
-        @media (max-width: 600px) {
-            .platforms-grid {
-                grid-template-columns: repeat(2, 1fr);
+        @media (max-width: 768px) {
+            html, body {
+                overflow-x: hidden !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                position: relative !important;
             }
-            .footer-wrap {
-                flex-direction: column;
-                align-items: flex-start;
+            .container {
+                padding: 0 0.85rem !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
             }
-            .footer-links {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 1.2rem;
+            header {
+                width: 100% !important;
+                max-width: 100% !important;
+                left: 0 !important;
+                right: 0 !important;
+                box-sizing: border-box !important;
+            }
+            .header-wrap {
+                height: 3.75rem !important;
+                padding: 0 0.75rem !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .logo {
+                font-size: 1.15rem !important;
+                gap: 0.4rem !important;
+                flex-shrink: 0 !important;
+            }
+            .logo-icon {
+                width: 28px !important;
+                height: 28px !important;
+            }
+            .logo-icon svg {
+                width: 16px !important;
+                height: 16px !important;
+            }
+            .nav-links {
+                display: none !important;
+            }
+            .header-actions {
+                display: flex !important;
+                align-items: center !important;
+                gap: 0.35rem !important;
+                flex-shrink: 0 !important;
+            }
+            .header-actions .btn {
+                padding: 0.38rem 0.65rem !important;
+                font-size: 0.78rem !important;
+                font-weight: 700 !important;
+                border-radius: 6px !important;
+                white-space: nowrap !important;
+                width: auto !important;
+                min-width: 0 !important;
+            }
+            .hero {
+                padding: 5.5rem 0 2.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .hero-badge {
+                font-size: 0.72rem !important;
+                padding: 0.35rem 0.75rem !important;
+                margin-bottom: 1.25rem !important;
+            }
+            .hero-title {
+                font-size: 2.1rem !important;
+                line-height: 1.18 !important;
+                margin-bottom: 1rem !important;
+                word-break: break-word !important;
+            }
+            .hero-subtitle {
+                font-size: 0.95rem !important;
+                line-height: 1.5 !important;
+                margin-bottom: 1.75rem !important;
+                padding: 0 0.5rem !important;
             }
             .hero-ctas {
-                flex-direction: column;
-                gap: 1rem;
+                flex-direction: column !important;
+                gap: 0.65rem !important;
+                margin-bottom: 2.5rem !important;
+                width: 100% !important;
+                padding: 0 !important;
             }
-            .btn {
-                width: 100%;
+            .hero-ctas .btn {
+                width: 100% !important;
+                padding: 0.85rem !important;
+                font-size: 0.92rem !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Mockup Window Mobile Optimization */
+            .mockup-window {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-radius: 12px !important;
+                box-sizing: border-box !important;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.06) !important;
+                overflow: hidden !important;
+            }
+            .mockup-header {
+                height: 2.75rem !important;
+                padding: 0 0.75rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-header > div:last-child {
+                display: none !important;
+            }
+            .mockup-address {
+                max-width: 160px !important;
+                font-size: 0.68rem !important;
+                padding: 0.2rem 0.5rem !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
+                font-family: monospace !important;
+            }
+            .mockup-body {
+                padding: 0.85rem 0.65rem !important;
+                grid-template-columns: 1fr !important;
+                gap: 1.25rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-sidebar-pane {
+                padding: 0 !important;
+                border-right: none !important;
+                border-bottom: none !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-accounts {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 0.35rem !important;
+                margin-bottom: 0.85rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-acc-card {
+                padding: 0.45rem 0.2rem !important;
+                font-size: 0.65rem !important;
+                min-width: 0 !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-acc-card span {
+                font-size: 0.65rem !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
+                max-width: 100% !important;
+                display: block !important;
+            }
+            .mockup-acc-icon {
+                width: 20px !important;
+                height: 20px !important;
+                font-size: 0.58rem !important;
+            }
+            .mockup-input, .mockup-textarea {
+                font-size: 0.82rem !important;
+                padding: 0.6rem !important;
+                margin-bottom: 0.75rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-btn {
+                font-size: 0.8rem !important;
+                padding: 0.7rem 0.75rem !important;
+                white-space: normal !important;
+                line-height: 1.3 !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .mockup-preview-pane {
+                display: none !important;
+            }
+
+            /* Platforms Section */
+            .platforms-section {
+                padding: 3.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .platforms-title {
+                font-size: 1.35rem !important;
+                margin-bottom: 1.75rem !important;
+                line-height: 1.3 !important;
+                padding: 0 0.5rem !important;
+            }
+            .platforms-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 0.6rem !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .platform-card {
+                padding: 0.9rem 0.35rem !important;
+                min-width: 0 !important;
+                box-sizing: border-box !important;
+            }
+            .platform-card svg {
+                width: 26px !important;
+                height: 26px !important;
+                margin-bottom: 0.4rem !important;
+            }
+            .platform-card span {
+                font-size: 0.75rem !important;
+                text-align: center !important;
+                word-break: break-word !important;
+            }
+
+            /* Features Section */
+            .features {
+                padding: 3.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .section-header {
+                margin-bottom: 2rem !important;
+                padding: 0 0.5rem !important;
+            }
+            .section-title {
+                font-size: 1.65rem !important;
+                line-height: 1.25 !important;
+                margin-bottom: 0.75rem !important;
+            }
+            .section-subtitle {
+                font-size: 0.9rem !important;
+                line-height: 1.5 !important;
+            }
+            .features-grid {
+                grid-template-columns: 1fr !important;
+                gap: 0.85rem !important;
+                width: 100% !important;
+            }
+            .feature-card {
+                padding: 1.4rem 1rem !important;
+                border-radius: 12px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .feature-icon {
+                width: 44px !important;
+                height: 44px !important;
+                margin-bottom: 1rem !important;
+            }
+            .feature-name {
+                font-size: 1.1rem !important;
+            }
+            .feature-desc {
+                font-size: 0.88rem !important;
+            }
+
+            /* Pricing Section */
+            .pricing-section {
+                padding: 3.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .pricing-wrap {
+                grid-template-columns: 1fr !important;
+                gap: 1.25rem !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            .pricing-card {
+                padding: 1.75rem 1.25rem !important;
+                border-radius: 14px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .pricing-price {
+                font-size: 2rem !important;
+                margin-bottom: 1.5rem !important;
+            }
+            .pricing-card .btn {
+                width: 100% !important;
+                padding: 0.85rem !important;
+            }
+
+            /* Bottom CTA & Footer */
+            .cta-bottom {
+                padding: 3.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .cta-bottom-title {
+                font-size: 1.65rem !important;
+                line-height: 1.25 !important;
+                margin-bottom: 0.75rem !important;
+                padding: 0 0.5rem !important;
+            }
+            .cta-bottom-desc {
+                font-size: 0.9rem !important;
+                margin-bottom: 1.75rem !important;
+                padding: 0 0.5rem !important;
+            }
+            .cta-bottom .btn {
+                width: 100% !important;
+                padding: 0.85rem !important;
+            }
+            footer {
+                padding: 2.5rem 0 !important;
+                width: 100% !important;
+                overflow: hidden !important;
+            }
+            .footer-wrap {
+                flex-direction: column !important;
+                align-items: center !important;
+                text-align: center !important;
+                gap: 1.25rem !important;
+            }
+            .footer-links {
+                flex-direction: row !important;
+                flex-wrap: wrap !important;
+                justify-content: center !important;
+                gap: 1.25rem !important;
+            }
+            .copyright {
+                font-size: 0.82rem !important;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .hero-title {
+                font-size: 1.85rem !important;
+            }
+            .platforms-grid {
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 0.45rem !important;
+            }
+            .platform-card {
+                padding: 0.8rem 0.25rem !important;
+            }
+            .header-actions .btn {
+                padding: 0.35rem 0.55rem !important;
+                font-size: 0.75rem !important;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Light Background Pastel Mesh Glows -->
-    <div class="glow-orb-1"></div>
-    <div class="glow-orb-2"></div>
-    <div class="glow-orb-3"></div>
+    <!-- Light Background Pastel Mesh Glows (Strictly Isolated Container) -->
+    <div class="glow-orb-wrapper">
+        <div class="glow-orb-1"></div>
+        <div class="glow-orb-2"></div>
+        <div class="glow-orb-3"></div>
+    </div>
 
     <!-- Sticky Header -->
     <header>
@@ -1131,6 +1476,14 @@
                         <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
                     </svg>
                     <span>TikTok Videos</span>
+                </div>
+
+                <!-- Bluesky -->
+                <div class="platform-card bs">
+                    <svg class="color-bluesky" viewBox="0 0 568 501" fill="currentColor">
+                        <path d="M123.121 33.664C188.241 82.553 258.281 181.68 284 234.873c25.719-53.192 95.759-152.32 160.879-181.209C491.545 13.916 568 -13.084 568 62.583c0 15.118-8.665 127.05-13.754 145.228-19.679 70.264-91.439 88.196-155.084 77.291 111.233 18.946 139.754 81.336 78.477 144.38-74.887 77.042-167.316-24.782-184.288-62.808-4.225-9.467-9.351-9.467-13.576 0-16.972 38.026-109.401 139.85-184.288 62.808-61.277-63.044-32.756-125.434 78.477-144.38-63.645 10.905-135.405-7.027-155.084-77.291C8.665 189.633 0 77.701 0 62.583 0-13.084 76.455 13.916 123.121 33.664z"/>
+                    </svg>
+                    <span>Bluesky Feed</span>
                 </div>
             </div>
         </div>

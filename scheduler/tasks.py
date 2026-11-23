@@ -385,6 +385,48 @@ def process_scheduled_posts():
             post.save(update_fields=['status', 'error_message'])
             logger.exception(f"Unexpected error processing Snapchat post {post.id}")
 
+    # ── Bluesky Posts (AT Protocol) ──────────────────────────────────
+    bs_posts = ScheduledPost.objects.filter(
+        platform='BLUESKY',
+        status='PENDING',
+        scheduled_time__lte=now,
+        bluesky_account__isnull=False,
+        bluesky_account__is_active=True,
+    ).select_related('bluesky_account')
+
+    for post in bs_posts:
+        logger.info(f"Processing Bluesky post {post.id} for @{post.bluesky_account.handle}")
+        try:
+            post.status = 'PROCESSING'
+            post.save(update_fields=['status'])
+
+            from scheduler.services import bluesky_api
+            media_path = post.media_file.path if (post.media_file and hasattr(post.media_file, 'path') and os.path.isfile(post.media_file.path)) else None
+            result = bluesky_api.publish_post(
+                bluesky_account=post.bluesky_account,
+                text=post.caption,
+                media_path=media_path,
+                media_url=post.media_url,
+            )
+
+            if result.get('success'):
+                post.status = 'PUBLISHED'
+                post.published_at = timezone.now()
+                post.external_post_url = result.get('post_url', '')
+                post.error_message = ''
+                post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
+                logger.info(f"Bluesky post {post.id} published: {post.external_post_url}")
+            else:
+                post.status = 'FAILED'
+                post.error_message = result.get('error', 'Bluesky publishing failed')
+                post.save(update_fields=['status', 'error_message'])
+                logger.error(f"Bluesky post {post.id} failed: {post.error_message}")
+        except Exception as e:
+            post.status = 'FAILED'
+            post.error_message = f'Unexpected error: {str(e)}'
+            post.save(update_fields=['status', 'error_message'])
+            logger.exception(f"Unexpected error processing Bluesky post {post.id}")
+
 
 def refresh_expiring_tokens():
     """

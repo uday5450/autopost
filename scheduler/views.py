@@ -21,7 +21,7 @@ from .forms import (
 from .models import (
     InstagramAccount, ScheduledPost, YouTubeAccount,
     FacebookAccount, XAccount, PinterestAccount, TikTokAccount,
-    LinkedInAccount, RedditAccount, SnapchatAccount, UserSubscription,
+    LinkedInAccount, RedditAccount, SnapchatAccount, BlueskyAccount, UserSubscription,
     PricingPlan, DiscountCoupon, UserProfile,
     Workspace, WorkspaceMember
 )
@@ -42,6 +42,7 @@ def dashboard(request):
     linkedin_accounts = LinkedInAccount.objects.filter(user=request.user, is_active=True)
     reddit_accounts = RedditAccount.objects.filter(user=request.user, is_active=True)
     snapchat_accounts = SnapchatAccount.objects.filter(user=request.user, is_active=True)
+    bluesky_accounts = BlueskyAccount.objects.filter(user=request.user, is_active=True)
     
     # Stats
     total_accounts = (
@@ -49,7 +50,7 @@ def dashboard(request):
         facebook_accounts.count() + x_accounts.count() +
         pinterest_accounts.count() + tiktok_accounts.count() +
         linkedin_accounts.count() + reddit_accounts.count() +
-        snapchat_accounts.count()
+        snapchat_accounts.count() + bluesky_accounts.count()
     )
     total_pending = ScheduledPost.objects.filter(user=request.user, status='PENDING').count()
     total_processing = ScheduledPost.objects.filter(user=request.user, status='PROCESSING').count()
@@ -60,7 +61,7 @@ def dashboard(request):
     recent_posts = ScheduledPost.objects.filter(user=request.user).select_related(
         'account', 'youtube_account', 'facebook_account', 'x_account',
         'pinterest_account', 'tiktok_account', 'linkedin_account',
-        'reddit_account', 'snapchat_account'
+        'reddit_account', 'snapchat_account', 'bluesky_account'
     ).order_by('-created_at')[:10]
     
     # Upcoming posts
@@ -71,7 +72,7 @@ def dashboard(request):
     ).select_related(
         'account', 'youtube_account', 'facebook_account', 'x_account',
         'pinterest_account', 'tiktok_account', 'linkedin_account',
-        'reddit_account', 'snapchat_account'
+        'reddit_account', 'snapchat_account', 'bluesky_account'
     ).order_by('scheduled_time')[:5]
     
     context = {
@@ -84,6 +85,7 @@ def dashboard(request):
         'linkedin_accounts': linkedin_accounts,
         'reddit_accounts': reddit_accounts,
         'snapchat_accounts': snapchat_accounts,
+        'bluesky_accounts': bluesky_accounts,
         'total_accounts': total_accounts,
         'total_pending': total_pending,
         'total_processing': total_processing,
@@ -107,6 +109,7 @@ def create_post(request):
     li_accounts = LinkedInAccount.objects.filter(user=request.user, is_active=True)
     reddit_accounts = RedditAccount.objects.filter(user=request.user, is_active=True)
     snap_accounts = SnapchatAccount.objects.filter(user=request.user, is_active=True)
+    bs_accounts = BlueskyAccount.objects.filter(user=request.user, is_active=True)
 
     if request.method == 'POST':
         # Collect selected accounts
@@ -119,6 +122,7 @@ def create_post(request):
         selected_li_ids = request.POST.getlist('li_accounts')  # list of PKs
         selected_reddit_ids = request.POST.getlist('reddit_accounts')  # list of PKs
         selected_snap_ids = request.POST.getlist('snap_accounts')  # list of PKs
+        selected_bs_ids = request.POST.getlist('bs_accounts') or request.POST.getlist('accounts_bs')  # list of PKs
 
         post_type = request.POST.get('post_type', 'IMAGE')
         title = request.POST.get('title', '').strip()
@@ -136,6 +140,7 @@ def create_post(request):
         caption_li = request.POST.get('caption_li', '').strip() or caption
         caption_reddit = request.POST.get('caption_reddit', '').strip() or caption
         caption_snap = request.POST.get('caption_snap', '').strip() or caption
+        caption_bs = request.POST.get('caption_bs', '').strip() or caption
 
         title_yt = request.POST.get('title_yt', '').strip() or title
         title_fb = request.POST.get('title_fb', '').strip() or title
@@ -152,7 +157,8 @@ def create_post(request):
         has_any_selection = (
             selected_ig_ids or selected_yt_ids or selected_fb_ids or
             selected_x_ids or selected_pin_ids or selected_tt_ids or
-            selected_li_ids or selected_reddit_ids or selected_snap_ids
+            selected_li_ids or selected_reddit_ids or selected_snap_ids or
+            selected_bs_ids
         )
         if not has_any_selection:
             errors.append('Please select at least one account to post to.')
@@ -203,6 +209,7 @@ def create_post(request):
                 'linkedin_accounts': li_accounts,
                 'reddit_accounts': reddit_accounts,
                 'snapchat_accounts': snap_accounts,
+                'bluesky_accounts': bs_accounts,
                 'form_data': request.POST,
             }
             return render(request, 'scheduler/create_post.html', context)
@@ -475,6 +482,31 @@ def create_post(request):
             post.save()
             created_count += 1
 
+        # ── Create Bluesky posts ───────────────────────────────────────
+        for bs_id in selected_bs_ids:
+            try:
+                bs_acct = BlueskyAccount.objects.get(pk=bs_id, user=request.user, is_active=True)
+            except BlueskyAccount.DoesNotExist:
+                continue
+
+            post = ScheduledPost(
+                user=request.user,
+                platform='BLUESKY',
+                bluesky_account=bs_acct,
+                post_type='IMAGE' if post_type == 'IMAGE' else 'REEL',
+                title=title,
+                caption=caption_bs[:300],
+                media_url=built_media_url,
+                thumbnail_url=built_thumb_url,
+                scheduled_time=parsed_time,
+            )
+            if saved_media_file_name:
+                post.media_file.name = saved_media_file_name
+            if saved_thumb_file_name:
+                post.thumbnail_file.name = saved_thumb_file_name
+            post.save()
+            created_count += 1
+
         time_str = parsed_time.strftime('%b %d, %Y %I:%M %p')
         messages.success(request, f'🚀 {created_count} post(s) scheduled for {time_str}!')
         return redirect('post_list')
@@ -489,6 +521,7 @@ def create_post(request):
         'linkedin_accounts': li_accounts,
         'reddit_accounts': reddit_accounts,
         'snapchat_accounts': snap_accounts,
+        'bluesky_accounts': bs_accounts,
     }
     return render(request, 'scheduler/create_post.html', context)
 
@@ -502,7 +535,7 @@ def post_list(request):
     posts = ScheduledPost.objects.filter(user=request.user).select_related(
         'account', 'youtube_account', 'facebook_account', 'x_account',
         'pinterest_account', 'tiktok_account', 'linkedin_account',
-        'reddit_account', 'snapchat_account'
+        'reddit_account', 'snapchat_account', 'bluesky_account'
     )
     
     if status_filter != 'all':
@@ -527,7 +560,7 @@ def post_list(request):
 
 @login_required
 def account_list(request):
-    """Manage Instagram, YouTube, Facebook, X, Pinterest, TikTok, LinkedIn, Reddit, Snapchat accounts."""
+    """Manage Instagram, YouTube, Facebook, X, Pinterest, TikTok, LinkedIn, Reddit, Snapchat, Bluesky accounts."""
     accounts = InstagramAccount.objects.filter(user=request.user)
     youtube_accounts = YouTubeAccount.objects.filter(user=request.user)
     facebook_accounts = FacebookAccount.objects.filter(user=request.user)
@@ -537,6 +570,7 @@ def account_list(request):
     linkedin_accounts = LinkedInAccount.objects.filter(user=request.user)
     reddit_accounts = RedditAccount.objects.filter(user=request.user)
     snapchat_accounts = SnapchatAccount.objects.filter(user=request.user)
+    bluesky_accounts = BlueskyAccount.objects.filter(user=request.user)
     context = {
         'accounts': accounts,
         'youtube_accounts': youtube_accounts,
@@ -547,6 +581,7 @@ def account_list(request):
         'linkedin_accounts': linkedin_accounts,
         'reddit_accounts': reddit_accounts,
         'snapchat_accounts': snapchat_accounts,
+        'bluesky_accounts': bluesky_accounts,
     }
     return render(request, 'scheduler/account_list.html', context)
 
@@ -1542,6 +1577,64 @@ def disconnect_snapchat(request, pk):
 
 
 # ──────────────────────────────────────────────────────────────────
+# Bluesky Connect & Disconnect Views (AT Protocol)
+# ──────────────────────────────────────────────────────────────────
+
+@login_required
+def connect_bluesky(request):
+    """Connect Bluesky (AT Protocol) profile."""
+    if request.method == 'POST':
+        from random import randint
+        handle = request.POST.get('handle', '').strip().lstrip('@')
+        app_password = request.POST.get('app_password', '').strip()
+        display_name = request.POST.get('name', '').strip() or request.POST.get('account_name', '').strip()
+
+        if not handle:
+            user_num = randint(100, 999)
+            handle = f"creator{user_num}.bsky.social"
+        if not handle.endswith('.bsky.social') and '.' not in handle:
+            handle = f"{handle}.bsky.social"
+
+        from scheduler.services import bluesky_api
+        auth_res = bluesky_api.authenticate_session(handle, app_password)
+
+        name = display_name or auth_res.get('display_name') or handle.split('.')[0].title()
+
+        acct, created = BlueskyAccount.objects.update_or_create(
+            user=request.user,
+            handle=handle,
+            defaults={
+                'name': name,
+                'did': auth_res.get('did') or f"did:plc:bsky_{randint(100000, 999999)}",
+                'app_password': app_password,
+                'access_token': auth_res.get('accessJwt', ''),
+                'refresh_token': auth_res.get('refreshJwt', ''),
+                'profile_picture_url': 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=100&h=100&fit=crop',
+                'is_active': True,
+            }
+        )
+        messages.success(request, f"🦋 Bluesky account '@{handle}' connected successfully! 🚀")
+        return redirect('account_list')
+
+    context = {
+        'platform_name': 'Bluesky',
+        'platform_id': 'bluesky',
+    }
+    return render(request, 'scheduler/connect_mock.html', context)
+
+
+@login_required
+@require_POST
+def disconnect_bluesky(request, pk):
+    """Disconnect Bluesky account."""
+    acct = get_object_or_404(BlueskyAccount, pk=pk, user=request.user)
+    handle = acct.handle
+    acct.delete()
+    messages.success(request, f"Bluesky account '@{handle}' disconnected.")
+    return redirect('account_list')
+
+
+# ──────────────────────────────────────────────────────────────────
 # Visual Content Calendar Views
 # ──────────────────────────────────────────────────────────────────
 
@@ -1569,6 +1662,7 @@ def calendar_events_api(request):
         'LINKEDIN': '#0A66C2',
         'REDDIT': '#FF4500',
         'SNAPCHAT': '#FFFC00',
+        'BLUESKY': '#0085FF',
     }
 
     for post in posts:

@@ -73,6 +73,10 @@ urlpatterns = [
     path('accounts/snapchat/connect/', views.connect_snapchat, name='connect_snapchat'),
     path('accounts/snapchat/<int:pk>/disconnect/', views.disconnect_snapchat, name='disconnect_snapchat'),
 
+    # Bluesky Connect (AT Protocol)
+    path('accounts/bluesky/connect/', views.connect_bluesky, name='connect_bluesky'),
+    path('accounts/bluesky/<int:pk>/disconnect/', views.disconnect_bluesky, name='disconnect_bluesky'),
+
     # Visual Content Calendar
     path('calendar/', views.calendar_view, name='calendar'),
     path('api/calendar/events/', views.calendar_events_api, name='calendar_events_api'),

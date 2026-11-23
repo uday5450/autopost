@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import (
     InstagramAccount, ScheduledPost, YouTubeAccount,
     FacebookAccount, XAccount, PinterestAccount, TikTokAccount,
+    LinkedInAccount, RedditAccount, SnapchatAccount, BlueskyAccount,
     PricingPlan, DiscountCoupon, UserSubscription, UserProfile,
     Workspace, WorkspaceMember
 )
@@ -55,11 +56,43 @@ class TikTokAccountAdmin(admin.ModelAdmin):
     readonly_fields = ['token_expires_at', 'created_at', 'updated_at']
 
 
+@admin.register(LinkedInAccount)
+class LinkedInAccountAdmin(admin.ModelAdmin):
+    list_display = ['name', 'urn_id', 'user', 'is_active', 'token_status', 'created_at']
+    list_filter = ['user', 'is_active']
+    search_fields = ['name', 'urn_id', 'user__email']
+    readonly_fields = ['token_expires_at', 'created_at', 'updated_at']
+
+
+@admin.register(RedditAccount)
+class RedditAccountAdmin(admin.ModelAdmin):
+    list_display = ['name', 'username', 'user', 'is_active', 'token_status', 'created_at']
+    list_filter = ['user', 'is_active']
+    search_fields = ['name', 'username', 'user__email']
+    readonly_fields = ['token_expires_at', 'created_at', 'updated_at']
+
+
+@admin.register(SnapchatAccount)
+class SnapchatAccountAdmin(admin.ModelAdmin):
+    list_display = ['name', 'profile_id', 'user', 'is_active', 'token_status', 'created_at']
+    list_filter = ['user', 'is_active']
+    search_fields = ['name', 'profile_id', 'user__email']
+    readonly_fields = ['token_expires_at', 'created_at', 'updated_at']
+
+
+@admin.register(BlueskyAccount)
+class BlueskyAccountAdmin(admin.ModelAdmin):
+    list_display = ['name', 'handle', 'did', 'user', 'is_active', 'token_status', 'created_at']
+    list_filter = ['user', 'is_active']
+    search_fields = ['name', 'handle', 'did', 'user__email']
+    readonly_fields = ['token_expires_at', 'created_at', 'updated_at']
+
+
 @admin.register(ScheduledPost)
 class ScheduledPostAdmin(admin.ModelAdmin):
-    list_display = ['platform', 'user', 'account', 'youtube_account', 'facebook_account', 'x_account', 'pinterest_account', 'tiktok_account', 'post_type', 'status', 'scheduled_time', 'published_at', 'created_at']
+    list_display = ['platform', 'user', 'account', 'youtube_account', 'facebook_account', 'x_account', 'pinterest_account', 'tiktok_account', 'bluesky_account', 'post_type', 'status', 'scheduled_time', 'published_at', 'created_at']
     list_filter = ['user', 'platform', 'status', 'post_type']
-    search_fields = ['caption', 'title', 'account__name', 'youtube_account__name', 'facebook_account__name', 'x_account__name', 'user__email']
+    search_fields = ['caption', 'title', 'account__name', 'youtube_account__name', 'facebook_account__name', 'x_account__name', 'bluesky_account__name', 'user__email']
     readonly_fields = ['ig_container_id', 'ig_media_id', 'yt_video_id', 'published_at', 'created_at']
 
 

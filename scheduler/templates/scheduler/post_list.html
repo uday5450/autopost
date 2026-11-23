@@ -24,6 +24,59 @@
 </div>
 {% endblock %}
 
+{% block extra_head %}
+<style>
+    .filter-group {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-decoration: none;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+    .filter-chip.active {
+        background: rgba(34, 197, 94, 0.12);
+        border-color: rgba(34, 197, 94, 0.35);
+        color: #22c55e;
+    }
+    @media (max-width: 768px) {
+        .filter-group {
+            overflow-x: auto !important;
+            flex-wrap: nowrap !important;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 0.4rem;
+            width: 100%;
+            scrollbar-width: none;
+        }
+        .filter-group::-webkit-scrollbar {
+            display: none;
+        }
+        .filter-chip {
+            flex-shrink: 0;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.78rem;
+        }
+        .data-table th, .data-table td {
+            padding: 0.75rem 0.85rem !important;
+            font-size: 0.82rem !important;
+        }
+    }
+</style>
+{% endblock %}
+
 {% load humanize %}
 
 {% block content %}
@@ -113,6 +166,10 @@
                             <span class="badge" style="background: rgba(255, 252, 0, 0.15); color: #facc15; border: 1px solid rgba(255, 252, 0, 0.3); display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.78rem;">
                                 👻 Snapchat
                             </span>
+                            {% elif post.platform == 'BLUESKY' %}
+                            <span class="badge" style="background: rgba(0, 133, 255, 0.15); color: #0085ff; border: 1px solid rgba(0, 133, 255, 0.3); display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.78rem;">
+                                🦋 Bluesky
+                            </span>
                             {% else %}
                             <span class="badge" style="background: rgba(255,255,255,0.08); color: var(--text-primary); border-radius: 999px; padding: 0.3rem 0.65rem; font-size: 0.78rem;">
                                 {{ post.platform }}
@@ -150,6 +207,9 @@
                                 {% elif post.platform == 'SNAPCHAT' %}
                                 <div class="account-avatar-sm" style="width: 28px; height: 28px; border-radius: 50%; background: #fffc00; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; color: #000;">SC</div>
                                 <span style="font-weight: 500; font-size: 0.9rem;">{{ post.snapchat_account.name|default:"Snapchat" }}</span>
+                                {% elif post.platform == 'BLUESKY' %}
+                                <div class="account-avatar-sm" style="width: 28px; height: 28px; border-radius: 50%; background: #0085ff; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; color: #fff;">BS</div>
+                                <span style="font-weight: 500; font-size: 0.9rem;">{{ post.bluesky_account.name|default:"Bluesky" }}</span>
                                 {% else %}
                                 <div class="account-avatar-sm" style="width: 28px; height: 28px; border-radius: 50%; background: var(--brand-primary); display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; color: #fff;">P</div>
                                 <span style="font-weight: 500; font-size: 0.9rem;">Account</span>

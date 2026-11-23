@@ -233,6 +233,28 @@
         border: 1px solid rgba(239, 68, 68, 0.35);
         background: rgba(239, 68, 68, 0.03);
     }
+
+    @media (max-width: 680px) {
+        .settings-container {
+            padding: 1rem 0.25rem 5rem !important;
+        }
+        .settings-card {
+            padding: 1.25rem 1rem !important;
+            border-radius: 14px !important;
+        }
+        .settings-title-group h1 {
+            font-size: 1.5rem !important;
+        }
+        .workspace-pill-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .workspace-pill-item > div:last-child {
+            width: 100%;
+            justify-content: flex-end;
+        }
+    }
 </style>
 {% endblock %}
 

@@ -87,6 +87,31 @@
         margin: 1rem 0;
         object-fit: cover;
     }
+
+    @media (max-width: 768px) {
+        .calendar-card {
+            padding: 0.85rem 0.5rem !important;
+            border-radius: 12px;
+        }
+        .calendar-toolbar {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 0.75rem !important;
+            margin-bottom: 1rem;
+        }
+        .fc-toolbar {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .fc-toolbar-title {
+            font-size: 1.05rem !important;
+            text-align: center;
+        }
+        .fc-button {
+            padding: 0.3rem 0.55rem !important;
+            font-size: 0.75rem !important;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -105,14 +130,16 @@
                 <option value="LINKEDIN">LinkedIn</option>
                 <option value="PINTEREST">Pinterest</option>
                 <option value="SNAPCHAT">Snapchat</option>
+                <option value="BLUESKY">Bluesky</option>
             </select>
         </div>
-        <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--text-muted);">
+        <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--text-muted); flex-wrap: wrap;">
             <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #e1306c; border-radius: 50%;"></span> IG</span>
             <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #ff0000; border-radius: 50%;"></span> YT</span>
             <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #1da1f2; border-radius: 50%;"></span> X</span>
             <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #fe2c55; border-radius: 50%;"></span> TT</span>
             <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #0077b5; border-radius: 50%;"></span> IN</span>
+            <span style="display: flex; align-items: center; gap: 0.25rem;"><span style="width: 8px; height: 8px; background: #0085ff; border-radius: 50%;"></span> BS</span>
         </div>
     </div>
 

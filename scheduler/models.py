@@ -317,6 +317,35 @@ class SnapchatAccount(models.Model):
         return 'valid' if self.access_token else 'missing'
 
 
+class BlueskyAccount(models.Model):
+    """Stores connected Bluesky (AT Protocol) profile details and authentication credentials."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bluesky_accounts', null=True, blank=True)
+    name = models.CharField(max_length=255, help_text="Bluesky Display Name")
+    handle = models.CharField(max_length=150, unique=True, help_text="Bluesky Handle (e.g. handle.bsky.social)")
+    did = models.CharField(max_length=150, blank=True, default='', help_text="Decentralized Identifier (DID)")
+    pds_url = models.CharField(max_length=255, default='https://bsky.social', help_text="PDS Service Endpoint")
+    app_password = models.CharField(max_length=255, blank=True, default='', help_text="App-specific password")
+    access_token = models.TextField(blank=True, default='', help_text="AT Protocol access JWT")
+    refresh_token = models.TextField(blank=True, default='', help_text="AT Protocol refresh JWT")
+    token_expires_at = models.DateTimeField(null=True, blank=True)
+    profile_picture_url = models.URLField(max_length=500, blank=True, default='', help_text="Avatar URL")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Bluesky Account"
+        verbose_name_plural = "Bluesky Accounts"
+
+    def __str__(self):
+        return f"{self.name} (@{self.handle})"
+
+    @property
+    def token_status(self):
+        return 'valid' if (self.access_token or self.app_password) else 'missing'
+
+
 
 class ScheduledPost(models.Model):
     """Represents a scheduled post (Instagram Image/Reel or YouTube Video)."""
@@ -331,6 +360,7 @@ class ScheduledPost(models.Model):
         ('LINKEDIN', 'LinkedIn'),
         ('REDDIT', 'Reddit'),
         ('SNAPCHAT', 'Snapchat'),
+        ('BLUESKY', 'Bluesky'),
     ]
     
     POST_TYPE_CHOICES = [
@@ -430,6 +460,15 @@ class ScheduledPost(models.Model):
     # Snapchat account — optional
     snapchat_account = models.ForeignKey(
         SnapchatAccount,
+        on_delete=models.CASCADE,
+        related_name='posts',
+        null=True,
+        blank=True,
+    )
+
+    # Bluesky account — optional
+    bluesky_account = models.ForeignKey(
+        BlueskyAccount,
         on_delete=models.CASCADE,
         related_name='posts',
         null=True,
@@ -596,6 +635,9 @@ class ScheduledPost(models.Model):
         elif self.platform == 'SNAPCHAT':
             acct_name = self.snapchat_account.name if self.snapchat_account else 'No Account'
             return f"Snapchat - {acct_name} - {self.scheduled_time}"
+        elif self.platform == 'BLUESKY':
+            acct_name = self.bluesky_account.name if self.bluesky_account else 'No Account'
+            return f"Bluesky - {acct_name} - {self.scheduled_time}"
         acct_name = self.account.name if self.account else 'No Account'
         return f"{self.get_post_type_display()} - {acct_name} - {self.scheduled_time}"
 

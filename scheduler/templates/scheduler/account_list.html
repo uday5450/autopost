@@ -4,36 +4,185 @@
 {% block nav_accounts %}active{% endblock %}
 {% block page_title %}Connected Accounts{% endblock %}
 
+{% block extra_head %}
+<style>
+    .accounts-page-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1.5rem 1rem;
+    }
+
+    .accounts-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .accounts-page-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+        margin: 0;
+    }
+
+    .platform-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        padding: 0.85rem 0;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.15s ease;
+    }
+
+    .platform-brand-col {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 220px;
+        flex-shrink: 0;
+    }
+
+    .platform-chips-col {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        flex: 1;
+    }
+
+    .pb-connect-pill {
+        background: #1e293b;
+        color: #ffffff !important;
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+
+    .pb-connect-pill:hover {
+        background: #0f172a !important;
+        transform: translateY(-1px);
+    }
+
+    .account-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.65rem 0.35rem 0.45rem;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+
+    .account-chip:hover {
+        box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .pb-refresh-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 0.45rem 1rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .pb-refresh-btn:hover {
+        border-color: #94a3b8;
+        background: rgba(0,0,0,0.03);
+    }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 680px) {
+        .accounts-page-container {
+            padding: 0.75rem 0.25rem 4rem;
+        }
+
+        .accounts-page-title {
+            font-size: 1.35rem;
+        }
+
+        .platform-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.75rem !important;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color) !important;
+            border-radius: 14px;
+            padding: 1rem !important;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+
+        .platform-brand-col {
+            width: 100% !important;
+            justify-content: space-between;
+        }
+
+        .platform-brand-col .pb-connect-pill {
+            flex: 1;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .platform-chips-col {
+            width: 100% !important;
+        }
+
+        .account-chip {
+            padding: 0.4rem 0.75rem 0.4rem 0.5rem;
+            font-size: 0.85rem;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div style="max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem;">
+<div class="accounts-page-container">
     
     <!-- Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h1 style="font-size: 1.65rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; margin: 0;">
+    <div class="accounts-page-header">
+        <h1 class="accounts-page-title">
             Connected Accounts
         </h1>
         <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.85rem; cursor: pointer;">
-            <span>all accounts</span>
+            <span>all platforms</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
             </svg>
         </div>
     </div>
 
-    <!-- Platform Rows (Matching FeedBridge Video frame30.png) -->
-    <div style="display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 3rem;">
+    <!-- Platform Rows -->
+    <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem;">
 
         <!-- 1. Facebook -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#1877f2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-                <a href="{% url 'connect_facebook' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                <a href="{% url 'connect_facebook' %}" class="pb-connect-pill">
                     Connect Facebook
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for fb in facebook_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #1877f2; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ fb.name|slice:":1"|upper }}
                     </div>
@@ -50,16 +199,16 @@
         </div>
 
         <!-- 2. Instagram -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e1306c" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                <a href="{% url 'account_add' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                <a href="{% url 'account_add' %}" class="pb-connect-pill">
                     Connect Instagram
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for ig in accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ ig.name|slice:":1"|upper }}
                     </div>
@@ -76,16 +225,16 @@
         </div>
 
         <!-- 3. LinkedIn -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#0a66c2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
-                <a href="{% url 'connect_linkedin' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-                    Connect Linkedin
+                <a href="{% url 'connect_linkedin' %}" class="pb-connect-pill">
+                    Connect LinkedIn
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for li in linkedin_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #0a66c2; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ li.name|slice:":1"|upper }}
                     </div>
@@ -102,16 +251,16 @@
         </div>
 
         <!-- 4. Pinterest -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#e60023"><circle cx="12" cy="12" r="10"/><path d="M8 14.5c.3-1.4 1.2-5 1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.7 1.3 1.5 0 .9-.6 2.2-.9 3.4-.2 1.1.5 2 1.6 2 1.9 0 3.2-2.5 3.2-5.5 0-2.3-1.5-4-4.3-4-3.1 0-5 2.3-5 4.9 0 .9.3 1.5.8 2 .1.1.1.2 0 .4l-.3 1.1c0 .2-.2.2-.4.1-1.3-.6-1.9-2.2-1.9-3.6 0-2.7 2.3-5.9 6.8-5.9 3.6 0 6 2.6 6 5.4 0 3.8-2.1 6.6-5.2 6.6-1 0-2-.5-2.3-1.1l-.6 2.5c-.2.9-.8 2-1.2 2.7" fill="#fff"/></svg>
-                <a href="{% url 'connect_pinterest' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                <a href="{% url 'connect_pinterest' %}" class="pb-connect-pill">
                     Connect Pinterest
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for pi in pinterest_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #e60023; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ pi.board_name|slice:":1"|upper }}
                     </div>
@@ -128,16 +277,16 @@
         </div>
 
         <!-- 5. TikTok -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fe2c55" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-                <a href="{% url 'connect_tiktok' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-                    Connect Tiktok
+                <a href="{% url 'connect_tiktok' %}" class="pb-connect-pill">
+                    Connect TikTok
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for tt in tiktok_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #000; color: #fe2c55; border: 1px solid #fe2c55; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ tt.name|slice:":1"|upper }}
                     </div>
@@ -154,16 +303,16 @@
         </div>
 
         <!-- 6. Twitter / X -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <span style="font-weight: 900; font-size: 1.25rem; width: 22px; text-align: center;">𝕏</span>
-                <a href="{% url 'connect_x' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                <a href="{% url 'connect_x' %}" class="pb-connect-pill">
                     Connect Twitter
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for x in x_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ x.name|slice:":1"|upper }}
                     </div>
@@ -180,16 +329,16 @@
         </div>
 
         <!-- 7. YouTube -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff0000"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19.13C5.12 19.56 12 19.56 12 19.56s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.43z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#fff"/></svg>
-                <a href="{% url 'youtube_login' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-                    Connect Youtube
+                <a href="{% url 'youtube_login' %}" class="pb-connect-pill">
+                    Connect YouTube
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for yt in youtube_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #ff0000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ yt.name|slice:":1"|upper }}
                     </div>
@@ -205,22 +354,76 @@
             </div>
         </div>
 
-        <!-- 8. Snapchat -->
-        <div class="platform-row" style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 0.75rem; width: 220px; flex-shrink: 0;">
+        <!-- 8. Reddit -->
+        <div class="platform-row">
+            <div class="platform-brand-col">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#ff4500"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm5 11a1.7 1.7 0 0 1-1.7 1.7 1.66 1.66 0 0 1-1.3-.6 4.9 4.9 0 0 1-4 0 1.66 1.66 0 0 1-1.3.6A1.7 1.7 0 0 1 7 13a1.72 1.72 0 0 1 .4-1.1 3.5 3.5 0 0 1 0-1.8 1.7 1.7 0 1 1 2.8-.9 6.2 6.2 0 0 1 3.4-1l.7-3.3 2.3.5a1.2 1.2 0 1 1 0 .6l-1.9-.4-.5 2.6a6.2 6.2 0 0 1 3.4 1 1.7 1.7 0 0 1 1.4.4A1.72 1.72 0 0 1 17 13z"/></svg>
+                <a href="{% url 'connect_reddit' %}" class="pb-connect-pill">
+                    Connect Reddit
+                </a>
+            </div>
+            <div class="platform-chips-col">
+                {% for rd in reddit_accounts %}
+                <div class="account-chip">
+                    <div style="width: 22px; height: 22px; border-radius: 50%; background: #ff4500; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
+                        RD
+                    </div>
+                    <span>{{ rd.name }}</span>
+                    <form method="post" action="{% url 'disconnect_reddit' rd.pk %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 0 0.15rem; line-height: 1;" title="Disconnect">✕</button>
+                    </form>
+                </div>
+                {% empty %}
+                <span style="font-size: 0.85rem; color: var(--text-dim);">No accounts connected</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 9. Snapchat -->
+        <div class="platform-row">
+            <div class="platform-brand-col">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="#fffc00"><path d="M12 2a5 5 0 0 0-5 5v3c-1 0-2 1-2 2 0 2 2 2 2 4 0 2-2 3-2 3s3 1 7 1 7-1 7-1-2-1-2-3c0-2 2-2 2-4 0-1-1-2-2-2V7a5 5 0 0 0-5-5z"/></svg>
-                <a href="{% url 'connect_snapchat' %}" class="pb-connect-pill" style="background: #1e293b; color: #ffffff; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+                <a href="{% url 'connect_snapchat' %}" class="pb-connect-pill">
                     Connect Snapchat
                 </a>
             </div>
-            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; flex: 1;">
+            <div class="platform-chips-col">
                 {% for sc in snapchat_accounts %}
-                <div class="account-chip" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem 0.35rem 0.45rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 999px; font-size: 0.82rem; font-weight: 500;">
+                <div class="account-chip">
                     <div style="width: 22px; height: 22px; border-radius: 50%; background: #fffc00; color: #000; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
                         {{ sc.name|slice:":1"|upper }}
                     </div>
                     <span>{{ sc.name }}</span>
                     <form method="post" action="{% url 'disconnect_snapchat' sc.pk %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 0 0.15rem; line-height: 1;" title="Disconnect">✕</button>
+                    </form>
+                </div>
+                {% empty %}
+                <span style="font-size: 0.85rem; color: var(--text-dim);">No accounts connected</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 10. Bluesky (AT Protocol) -->
+        <div class="platform-row">
+            <div class="platform-brand-col">
+                <svg width="22" height="22" viewBox="0 0 568 501" fill="#0085FF">
+                    <path d="M123.121 33.664C188.241 82.553 258.281 200.758 284 254.896C309.719 200.758 379.759 82.553 444.879 33.664C491.866 -1.564 568 -24.081 568 64.912C568 82.68 558.125 237.493 552.203 260.672C530.016 347.464 456.633 371.491 389.281 359.844C506.773 379.845 540.385 450.413 478.117 500.5C365.176 565.344 303.422 419.088 284 372.531C264.578 419.088 202.824 565.344 89.883 500.5C27.615 450.413 61.227 379.845 178.719 359.844C111.367 371.491 37.984 347.464 15.797 260.672C9.875 237.493 0 82.68 0 64.912C0 -24.081 76.134 -1.564 123.121 33.664Z"/>
+                </svg>
+                <a href="{% url 'connect_bluesky' %}" class="pb-connect-pill" style="background: #0085ff; box-shadow: 0 2px 8px rgba(0, 133, 255, 0.3);">
+                    Connect Bluesky
+                </a>
+            </div>
+            <div class="platform-chips-col">
+                {% for bs in bluesky_accounts %}
+                <div class="account-chip">
+                    <div style="width: 22px; height: 22px; border-radius: 50%; background: #0085ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: bold;">
+                        🦋
+                    </div>
+                    <span>@{{ bs.handle }}</span>
+                    <form method="post" action="{% url 'disconnect_bluesky' bs.pk %}" style="display: inline;">
                         {% csrf_token %}
                         <button type="submit" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 0 0.15rem; line-height: 1;" title="Disconnect">✕</button>
                     </form>
@@ -248,35 +451,10 @@
             <line x1="12" y1="16" x2="12" y2="12"/>
             <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
-        <a href="mailto:support@post-bridge.com" style="color: var(--text-secondary); text-decoration: underline;">
+        <a href="mailto:support@feedbridge.io" style="color: var(--text-secondary); text-decoration: underline;">
             Get help connecting your accounts
         </a>
     </div>
 
 </div>
-
-<style>
-.pb-connect-pill:hover {
-    background: #0f172a !important;
-    transform: translateY(-1px);
-}
-.pb-refresh-btn {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
-    padding: 0.45rem 1rem;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-.pb-refresh-btn:hover {
-    border-color: #94a3b8;
-    background: rgba(0,0,0,0.03);
-}
-.account-chip:hover {
-    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-}
-</style>
 {% endblock %}
