@@ -596,6 +596,57 @@ class PostBridgeFeatureTests(TestCase):
         self.assertEqual(onboarding_resp.status_code, 200)
         self.assertNotIn('/accounts/reddit/connect/', onboarding_resp.content.decode('utf-8'))
 
+        # 6. Verify Studio form field names (accounts_tt, caption_tiktok, action_type=post_now) + FILE_UPLOAD
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from scheduler.services import tiktok_api
+
+        video_file = SimpleUploadedFile('clip.mp4', b'fake-mp4-binary-data', content_type='video/mp4')
+        studio_resp = self.client.post('/posts/create/', {
+            'accounts_tt': [tt_acct.pk],
+            'post_type': 'REEL',
+            'title': 'Studio TikTok Video',
+            'caption': 'Fallback caption',
+            'caption_tiktok': 'Custom TikTok Studio Caption #fyp',
+            'action_type': 'post_now',
+            'media_file': video_file,
+        })
+        self.assertEqual(studio_resp.status_code, 302)
+
+        studio_post = ScheduledPost.objects.filter(
+            user=self.user, platform='TIKTOK', caption='Custom TikTok Studio Caption #fyp'
+        ).first()
+        self.assertIsNotNone(studio_post)
+        self.assertTrue(bool(studio_post.media_file))
+
+        # 7. Verify tiktok_api.publish_video handles Sandbox SELF_ONLY fallback + FILE_UPLOAD PUT
+        class _FakeResp:
+            def __init__(self, status_code, payload):
+                self.status_code = status_code
+                self._payload = payload
+                self.content = b'{}'
+                self.text = str(payload)
+            def json(self):
+                return self._payload
+
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'privacy_level_options': ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']}}),
+                _FakeResp(200, {'error': {'code': 'unaudited_client_can_only_post_to_private_accounts'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_sb_1', 'upload_url': 'https://open-upload.tiktokapis.com/up'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'PUBLISH_COMPLETE'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            res = tiktok_api.publish_video(
+                tiktok_account=tt_acct,
+                caption=studio_post.caption,
+                video_file_path=studio_post.media_file.path,
+            )
+            self.assertTrue(res['success'])
+            self.assertEqual(res['status'], 'PUBLISH_COMPLETE')
+            self.assertEqual(mock_put.call_count, 1)
+
 
 
 

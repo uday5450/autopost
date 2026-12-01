@@ -214,13 +214,13 @@ def _upload_file_chunks(upload_url, file_path):
         mime_type = "video/mp4"
 
     chunk_size = total_size if total_size <= SINGLE_CHUNK_MAX_BYTES else DEFAULT_CHUNK_SIZE
+    total_chunk_count = 1 if total_size <= SINGLE_CHUNK_MAX_BYTES else (total_size // chunk_size)
 
     with open(file_path, "rb") as f:
         start = 0
-        while start < total_size:
-            end = min(start + chunk_size, total_size)
-            # If the remaining tail is smaller than chunk_size on multi-chunk uploads,
-            # send it as the final chunk cleanly.
+        for chunk_index in range(total_chunk_count):
+            # Final chunk absorbs any trailing bytes (< chunk_size) per TikTok Content Posting v2 spec
+            end = total_size if chunk_index == total_chunk_count - 1 else (start + chunk_size)
             f.seek(start)
             chunk = f.read(end - start)
             headers = {
@@ -317,7 +317,7 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
     if has_local_file:
         video_size = os.path.getsize(video_file_path)
         chunk_size = video_size if video_size <= SINGLE_CHUNK_MAX_BYTES else DEFAULT_CHUNK_SIZE
-        total_chunk_count = 1 if video_size <= SINGLE_CHUNK_MAX_BYTES else ((video_size + chunk_size - 1) // chunk_size)
+        total_chunk_count = 1 if video_size <= SINGLE_CHUNK_MAX_BYTES else (video_size // chunk_size)
         source_info = {
             "source": "FILE_UPLOAD",
             "video_size": video_size,

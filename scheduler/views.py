@@ -112,17 +112,17 @@ def create_post(request):
     bs_accounts = BlueskyAccount.objects.filter(user=request.user, is_active=True)
 
     if request.method == 'POST':
-        # Collect selected accounts
-        selected_ig_ids = request.POST.getlist('ig_accounts')  # list of PKs
-        selected_yt_ids = request.POST.getlist('yt_accounts')  # list of PKs
-        selected_fb_ids = request.POST.getlist('fb_accounts')  # list of PKs
-        selected_x_ids = request.POST.getlist('x_accounts')  # list of PKs
-        selected_pin_ids = request.POST.getlist('pin_accounts')  # list of PKs
-        selected_tt_ids = request.POST.getlist('tt_accounts')  # list of PKs
-        selected_li_ids = request.POST.getlist('li_accounts')  # list of PKs
-        selected_reddit_ids = request.POST.getlist('reddit_accounts')  # list of PKs
-        selected_snap_ids = request.POST.getlist('snap_accounts')  # list of PKs
-        selected_bs_ids = request.POST.getlist('bs_accounts') or request.POST.getlist('accounts_bs')  # list of PKs
+        # Collect selected accounts (supports both API/test names and Studio accounts_<platform> names)
+        selected_ig_ids = request.POST.getlist('ig_accounts') or request.POST.getlist('accounts_ig')
+        selected_yt_ids = request.POST.getlist('yt_accounts') or request.POST.getlist('accounts_yt')
+        selected_fb_ids = request.POST.getlist('fb_accounts') or request.POST.getlist('accounts_fb')
+        selected_x_ids = request.POST.getlist('x_accounts') or request.POST.getlist('accounts_x')
+        selected_pin_ids = request.POST.getlist('pin_accounts') or request.POST.getlist('accounts_pin')
+        selected_tt_ids = request.POST.getlist('tt_accounts') or request.POST.getlist('accounts_tt')
+        selected_li_ids = request.POST.getlist('li_accounts') or request.POST.getlist('accounts_li')
+        selected_reddit_ids = request.POST.getlist('reddit_accounts') or request.POST.getlist('accounts_reddit')
+        selected_snap_ids = request.POST.getlist('snap_accounts') or request.POST.getlist('accounts_sc')
+        selected_bs_ids = request.POST.getlist('bs_accounts') or request.POST.getlist('accounts_bs')
 
         post_type = request.POST.get('post_type', 'IMAGE')
         title = request.POST.get('title', '').strip()
@@ -136,8 +136,16 @@ def create_post(request):
         caption_fb = request.POST.get('caption_fb', '').strip() or caption
         caption_x = request.POST.get('caption_x', '').strip() or caption
         caption_pin = request.POST.get('caption_pin', '').strip() or caption
-        caption_tt = request.POST.get('caption_tt', '').strip() or caption
-        caption_li = request.POST.get('caption_li', '').strip() or caption
+        caption_tt = (
+            request.POST.get('caption_tt', '').strip()
+            or request.POST.get('caption_tiktok', '').strip()
+            or caption
+        )
+        caption_li = (
+            request.POST.get('caption_li', '').strip()
+            or request.POST.get('caption_linkedin', '').strip()
+            or caption
+        )
         caption_reddit = request.POST.get('caption_reddit', '').strip() or caption
         caption_snap = request.POST.get('caption_snap', '').strip() or caption
         caption_bs = request.POST.get('caption_bs', '').strip() or caption
@@ -167,7 +175,10 @@ def create_post(request):
         thumbnail_file = request.FILES.get('thumbnail_file')
         thumbnail_url = request.POST.get('thumbnail_url', '').strip()
 
-        post_immediately = request.POST.get('post_immediately') == 'on'
+        post_immediately = (
+            request.POST.get('post_immediately') == 'on'
+            or request.POST.get('action_type') == 'post_now'
+        )
 
         if not media_file and not media_url:
             errors.append('Please provide a media file or URL.')
