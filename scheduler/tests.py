@@ -647,6 +647,30 @@ class PostBridgeFeatureTests(TestCase):
             self.assertEqual(res['status'], 'PUBLISH_COMPLETE')
             self.assertEqual(mock_put.call_count, 1)
 
+        # 8. Verify long filename (>120 chars) and long title (>150 chars) at /studio/ avoid DataError
+        long_filename = 'screen_recording_' + ('very_long_descriptive_name_' * 5) + '.mp4'
+        long_title = 'My Awesome TikTok Video Title ' * 6  # > 150 chars
+        long_file = SimpleUploadedFile(long_filename, b'video-bytes', content_type='video/mp4')
+        long_resp = self.client.post('/studio/?type=video', {
+            'accounts_tt': [tt_acct.pk],
+            'post_type': 'REEL',
+            'title': long_title,
+            'caption': 'Testing long filename & title',
+            'action_type': 'post_now',
+            'media_file': long_file,
+        })
+        self.assertEqual(long_resp.status_code, 302)
+        long_post = ScheduledPost.objects.filter(
+            user=self.user, platform='TIKTOK', caption='Testing long filename & title'
+        ).first()
+        self.assertIsNotNone(long_post)
+        self.assertLessEqual(len(long_post.media_file.name), 100)
+        self.assertGreater(len(long_post.title), 100)
+
+        # 9. Verify 1-click Publish Now endpoint on /posts/
+        pub_now_resp = self.client.post(f'/posts/{long_post.pk}/publish-now/')
+        self.assertEqual(pub_now_resp.status_code, 302)
+
 
 
 

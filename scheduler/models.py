@@ -526,7 +526,7 @@ class ScheduledPost(models.Model):
     )
     
     title = models.CharField(
-        max_length=100,
+        max_length=500,
         blank=True,
         default='',
         help_text="Video title (required for YouTube)"
@@ -541,6 +541,7 @@ class ScheduledPost(models.Model):
     # Media - either file upload or URL
     media_file = models.FileField(
         upload_to='posts/media/%Y/%m/',
+        max_length=500,
         blank=True,
         null=True,
         help_text="Upload image (JPEG) or video (MP4/MOV)"
@@ -555,6 +556,7 @@ class ScheduledPost(models.Model):
     # Thumbnail for Reels
     thumbnail_file = models.FileField(
         upload_to='posts/thumbnails/%Y/%m/',
+        max_length=500,
         blank=True,
         null=True,
         help_text="Upload reel cover/thumbnail image (JPEG)"

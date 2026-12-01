@@ -1,5 +1,10 @@
 import json
 import logging
+import os
+import re
+import sys
+import threading
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -28,6 +33,47 @@ from .models import (
 from .services import token_manager
 
 logger = logging.getLogger(__name__)
+_instant_publish_lock = threading.Lock()
+
+
+def _save_uploaded_media(uploaded_file, base_folder):
+    """Save an uploaded media/thumbnail file with a short, storage-safe filename."""
+    from django.core.files.storage import default_storage
+    from django.core.files.base import ContentFile
+
+    raw_name = os.path.basename(uploaded_file.name or 'media')
+    stem, ext = os.path.splitext(raw_name)
+    safe_stem = re.sub(r'[^A-Za-z0-9_-]+', '_', stem).strip('_')[:32] or 'media'
+    safe_ext = re.sub(r'[^A-Za-z0-9.]+', '', ext)[:10].lower()
+    unique_name = f"{safe_stem}_{uuid.uuid4().hex[:8]}{safe_ext}"
+    folder = f"{base_folder.rstrip('/')}/{timezone.now().strftime('%Y/%m')}"
+    rel_path = f"{folder}/{unique_name}"
+    saved_name = default_storage.save(rel_path, ContentFile(uploaded_file.read()))
+    uploaded_file.seek(0)
+    return saved_name
+
+
+def _trigger_due_posts_async():
+    """Run process_scheduled_posts in a background thread for immediate publishing."""
+    if 'test' in sys.argv:
+        return
+
+    def _worker():
+        from django.db import close_old_connections
+        from scheduler.tasks import process_scheduled_posts
+
+        if not _instant_publish_lock.acquire(blocking=False):
+            return
+        try:
+            close_old_connections()
+            process_scheduled_posts()
+        except Exception:
+            logger.exception("Background immediate publish failed")
+        finally:
+            close_old_connections()
+            _instant_publish_lock.release()
+
+    threading.Thread(target=_worker, daemon=True).start()
 
 
 @login_required
@@ -125,10 +171,10 @@ def create_post(request):
         selected_bs_ids = request.POST.getlist('bs_accounts') or request.POST.getlist('accounts_bs')
 
         post_type = request.POST.get('post_type', 'IMAGE')
-        title = request.POST.get('title', '').strip()
+        title = request.POST.get('title', '').strip()[:500]
         caption = request.POST.get('caption', '')
         scheduled_time = request.POST.get('scheduled_time', '')
-        media_url = request.POST.get('media_url', '').strip()
+        media_url = request.POST.get('media_url', '').strip()[:2000]
 
         # Per-platform caption & title overrides
         caption_ig = request.POST.get('caption_ig', '').strip() or caption
@@ -150,13 +196,13 @@ def create_post(request):
         caption_snap = request.POST.get('caption_snap', '').strip() or caption
         caption_bs = request.POST.get('caption_bs', '').strip() or caption
 
-        title_yt = request.POST.get('title_yt', '').strip() or title
-        title_fb = request.POST.get('title_fb', '').strip() or title
-        title_reddit = request.POST.get('title_reddit', '').strip() or title
+        title_yt = (request.POST.get('title_yt', '').strip() or title)[:500]
+        title_fb = (request.POST.get('title_fb', '').strip() or title)[:500]
+        title_reddit = (request.POST.get('title_reddit', '').strip() or title)[:500]
 
         # YouTube Advanced Settings
         yt_privacy_status = request.POST.get('yt_privacy_status', 'public')
-        yt_tags = request.POST.get('yt_tags', '').strip()
+        yt_tags = request.POST.get('yt_tags', '').strip()[:500]
         yt_category_id = request.POST.get('yt_category_id', '22').strip()
         yt_made_for_kids = request.POST.get('yt_made_for_kids') == 'on'
 
@@ -230,27 +276,10 @@ def create_post(request):
         saved_thumb_file_name = ''
 
         if media_file:
-            from django.core.files.storage import default_storage
-            from django.core.files.base import ContentFile
-            import os
-            from django.utils import timezone as tz
-            folder = f'posts/media/{tz.now().strftime("%Y/%m")}/'
-            saved_media_file_name = default_storage.save(
-                os.path.join(folder, media_file.name),
-                ContentFile(media_file.read()),
-            )
-            media_file.seek(0)  # reset for potential re-read
+            saved_media_file_name = _save_uploaded_media(media_file, 'posts/media')
 
         if thumbnail_file:
-            from django.core.files.storage import default_storage
-            from django.core.files.base import ContentFile
-            import os
-            from django.utils import timezone as tz
-            folder = f'posts/thumbnails/{tz.now().strftime("%Y/%m")}/'
-            saved_thumb_file_name = default_storage.save(
-                os.path.join(folder, thumbnail_file.name),
-                ContentFile(thumbnail_file.read()),
-            )
+            saved_thumb_file_name = _save_uploaded_media(thumbnail_file, 'posts/thumbnails')
 
         # Build absolute URLs
         built_media_url = media_url
@@ -518,8 +547,12 @@ def create_post(request):
             post.save()
             created_count += 1
 
-        time_str = parsed_time.strftime('%b %d, %Y %I:%M %p')
-        messages.success(request, f'🚀 {created_count} post(s) scheduled for {time_str}!')
+        if post_immediately:
+            _trigger_due_posts_async()
+            messages.success(request, f'🚀 {created_count} post(s) submitted! Publishing now...')
+        else:
+            time_str = parsed_time.strftime('%b %d, %Y %I:%M %p')
+            messages.success(request, f'🚀 {created_count} post(s) scheduled for {time_str}!')
         return redirect('post_list')
 
     context = {
@@ -772,14 +805,30 @@ def post_retry(request, pk):
         post.ig_container_id = ''
         post.ig_media_id = ''
         post.yt_video_id = ''
-        post.scheduled_time = timezone.now()
+        post.scheduled_time = timezone.now() - timedelta(seconds=5)
         post.save(update_fields=[
             'status', 'error_message', 'ig_container_id', 
             'ig_media_id', 'yt_video_id', 'scheduled_time'
         ])
-        messages.success(request, 'Post rescheduled for immediate publishing.')
+        _trigger_due_posts_async()
+        messages.success(request, 'Post queued for immediate publishing!')
     else:
         messages.error(request, f'Cannot retry a post with status: {post.get_status_display()}')
+    return redirect('post_list')
+
+
+@login_required
+@require_POST
+def post_publish_now(request, pk):
+    """Immediately trigger publishing for a pending scheduled post."""
+    post = get_object_or_404(ScheduledPost, pk=pk, user=request.user)
+    if post.status == 'PENDING':
+        post.scheduled_time = timezone.now() - timedelta(seconds=5)
+        post.save(update_fields=['scheduled_time'])
+        _trigger_due_posts_async()
+        messages.success(request, 'Publishing started! Refreshing status shortly.')
+    else:
+        messages.error(request, f'Cannot publish a post with status: {post.get_status_display()}')
     return redirect('post_list')
 
 
