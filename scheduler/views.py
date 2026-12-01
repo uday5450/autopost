@@ -1061,15 +1061,10 @@ def connect_tiktok(request):
         messages.success(request, "TikTok demo account connected successfully! 🎉")
         return redirect('account_list')
 
-    client_key = getattr(settings, 'TIKTOK_CLIENT_KEY', '').strip()
-    masked_key = f"{client_key[:4]}••••{client_key[-4:]}" if len(client_key) > 8 else client_key
     context = {
         'platform_name': 'TikTok',
         'platform_id': 'tiktok',
         'tiktok_configured': tiktok_api.is_tiktok_configured(),
-        'tiktok_redirect_uri': getattr(settings, 'TIKTOK_REDIRECT_URI', ''),
-        'tiktok_scopes': getattr(settings, 'TIKTOK_SCOPES', 'user.info.basic,video.upload,video.publish'),
-        'tiktok_client_key_masked': masked_key,
     }
     return render(request, 'scheduler/connect_tiktok.html', context)
 
@@ -1083,9 +1078,9 @@ def tiktok_login(request):
     if not tiktok_api.is_tiktok_configured():
         messages.error(
             request,
-            "TikTok Developer credentials (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REDIRECT_URI) are not configured in .env."
+            "TikTok connection is currently unavailable. Please try again later."
         )
-        return redirect('tiktok_help')
+        return redirect('connect_tiktok')
 
     state = secrets.token_urlsafe(24)
     request.session['tiktok_oauth_state'] = state

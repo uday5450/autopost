@@ -504,7 +504,12 @@ class PostBridgeFeatureTests(TestCase):
         # 1. Connect page & Help & Guide page render cleanly
         connect_resp = self.client.get('/accounts/tiktok/connect/')
         self.assertEqual(connect_resp.status_code, 200)
-        self.assertIn('Connect TikTok for Video Posting', connect_resp.content.decode('utf-8'))
+        connect_html = connect_resp.content.decode('utf-8')
+        self.assertIn('Connect with TikTok', connect_html)
+        self.assertNotIn('Developer API Status', connect_html)
+        self.assertNotIn('Client Key:', connect_html)
+        self.assertNotIn('Redirect URI:', connect_html)
+        self.assertNotIn('Connect Demo Account', connect_html)
 
         help_resp = self.client.get('/accounts/tiktok/help/')
         self.assertEqual(help_resp.status_code, 200)
