@@ -1043,7 +1043,9 @@ def disconnect_pinterest(request, pk):
 
 @login_required
 def connect_tiktok(request):
-    """Simulate TikTok connection."""
+    """Connect a TikTok account via OAuth 2.0 or quick sandbox demo mode."""
+    from scheduler.services import tiktok_api
+
     if request.method == 'POST':
         from random import randint
         user_num = randint(100, 999)
@@ -1056,14 +1058,113 @@ def connect_tiktok(request):
             profile_picture_url="https://images.unsplash.com/photo-1611162618071-b39a2ec055fb?w=100&h=100&fit=crop",
             is_active=True
         )
-        messages.success(request, "TikTok account connected successfully! 🎉")
+        messages.success(request, "TikTok demo account connected successfully! 🎉")
         return redirect('account_list')
-        
+
+    client_key = getattr(settings, 'TIKTOK_CLIENT_KEY', '').strip()
+    masked_key = f"{client_key[:4]}••••{client_key[-4:]}" if len(client_key) > 8 else client_key
     context = {
         'platform_name': 'TikTok',
         'platform_id': 'tiktok',
+        'tiktok_configured': tiktok_api.is_tiktok_configured(),
+        'tiktok_redirect_uri': getattr(settings, 'TIKTOK_REDIRECT_URI', ''),
+        'tiktok_scopes': getattr(settings, 'TIKTOK_SCOPES', 'user.info.basic,video.upload,video.publish'),
+        'tiktok_client_key_masked': masked_key,
     }
-    return render(request, 'scheduler/connect_mock.html', context)
+    return render(request, 'scheduler/connect_tiktok.html', context)
+
+
+@login_required
+def tiktok_login(request):
+    """Redirect the user to TikTok's OAuth 2.0 consent screen."""
+    import secrets
+    from scheduler.services import tiktok_api
+
+    if not tiktok_api.is_tiktok_configured():
+        messages.error(
+            request,
+            "TikTok Developer credentials (TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REDIRECT_URI) are not configured in .env."
+        )
+        return redirect('tiktok_help')
+
+    state = secrets.token_urlsafe(24)
+    request.session['tiktok_oauth_state'] = state
+    request.session.modified = True
+    return redirect(tiktok_api.build_authorization_url(state))
+
+
+@login_required
+def tiktok_callback(request):
+    """Handle TikTok OAuth 2.0 callback — exchange code for tokens and save TikTokAccount."""
+    from scheduler.services import tiktok_api
+
+    oauth_error = request.GET.get('error')
+    if oauth_error:
+        err_desc = request.GET.get('error_description') or oauth_error
+        messages.error(request, f"TikTok authorization failed: {err_desc}")
+        return redirect('connect_tiktok')
+
+    code = request.GET.get('code')
+    if not code:
+        messages.error(request, "No authorization code received from TikTok. Please try again.")
+        return redirect('connect_tiktok')
+
+    expected_state = request.session.pop('tiktok_oauth_state', None)
+    returned_state = request.GET.get('state')
+    if expected_state and returned_state != expected_state:
+        messages.error(request, "TikTok OAuth state mismatch. Please restart the connection.")
+        return redirect('connect_tiktok')
+
+    token_res = tiktok_api.exchange_code_for_token(code)
+    if not token_res.get('success'):
+        messages.error(request, f"TikTok token exchange failed: {token_res.get('error')}")
+        return redirect('connect_tiktok')
+
+    access_token = token_res['access_token']
+    user_info = tiktok_api.get_user_info(access_token)
+
+    open_id = token_res.get('open_id', '')
+    if user_info.get('success'):
+        display_name = user_info['display_name']
+        username = (user_info.get('username') or open_id or 'tiktok_user').lstrip('@')[:100]
+        avatar_url = user_info.get('avatar_url', '')
+    else:
+        display_name = "TikTok Creator"
+        username = (open_id or f"tiktok_{request.user.id}")[:100]
+        avatar_url = ""
+
+    TikTokAccount.objects.update_or_create(
+        username=username,
+        defaults={
+            'user': request.user,
+            'name': display_name[:255],
+            'access_token': access_token,
+            'refresh_token': token_res.get('refresh_token', ''),
+            'token_expires_at': token_res.get('expires_at'),
+            'profile_picture_url': avatar_url[:500],
+            'is_active': True,
+        }
+    )
+
+    messages.success(request, f"TikTok account '{display_name}' connected via OAuth 2.0! 🎵")
+    return redirect('account_list')
+
+
+@login_required
+def tiktok_help_view(request):
+    """Render TikTok Developer Portal setup, API help, and complete video shoot guide."""
+    from scheduler.services import tiktok_api
+
+    client_key = getattr(settings, 'TIKTOK_CLIENT_KEY', '').strip()
+    masked_key = f"{client_key[:4]}••••{client_key[-4:]}" if len(client_key) > 8 else client_key
+    context = {
+        'tiktok_configured': tiktok_api.is_tiktok_configured(),
+        'tiktok_client_key_masked': masked_key,
+        'tiktok_redirect_uri': getattr(settings, 'TIKTOK_REDIRECT_URI', ''),
+        'tiktok_scopes': getattr(settings, 'TIKTOK_SCOPES', 'user.info.basic,video.upload,video.publish'),
+        'app_domain': getattr(settings, 'APP_DOMAIN', ''),
+    }
+    return render(request, 'scheduler/tiktok_help.html', context)
 
 
 @login_required
@@ -1199,7 +1300,7 @@ def onboarding_connect(request):
                 TikTokAccount.objects.create(
                     user=request.user,
                     name=f"@{user_handle}",
-                    tiktok_user_id=f"tt_{randint(100000, 999999)}",
+                    username=f"{user_handle}_{randint(100, 999)}",
                     access_token=f"mock_tt_token_{num}",
                     is_active=True
                 )
@@ -1280,7 +1381,7 @@ def onboarding_connect(request):
     total_connected = (
         len(ig_accounts) + len(yt_accounts) + len(fb_accounts) +
         len(x_accounts) + len(pin_accounts) + len(tt_accounts) +
-        len(li_accounts) + len(reddit_accounts) + len(snap_accounts)
+        len(li_accounts) + len(snap_accounts)
     )
     
     channels = [
@@ -1367,18 +1468,6 @@ def onboarding_connect(request):
             'accounts': pin_accounts,
             'is_connected': len(pin_accounts) > 0,
             'connect_url': '/accounts/pinterest/connect/?next=/onboarding/connect/',
-        },
-        {
-            'id': 'reddit',
-            'name': 'Reddit',
-            'company': 'Reddit Inc',
-            'color': '#ff4500',
-            'icon_svg': '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><circle cx="12" cy="12" r="10"/><path fill="#fff" d="M18.8 12.3a1.4 1.4 0 0 0-2.3-1 6.5 6.5 0 0 0-3.7-1.1l.6-3 2 .4a1 1 0 1 0 .2-.6l-2.4-.5a.3.3 0 0 0-.4.2l-.8 3.7a6.5 6.5 0 0 0-3.8 1.2 1.4 1.4 0 0 0-2.3 1 1.4 1.4 0 0 0 .5 1.1 2.8 2.8 0 0 0 0 .5c0 2.6 3 4.7 6.8 4.7s6.8-2.1 6.8-4.7a2.8 2.8 0 0 0 0-.5 1.4 1.4 0 0 0 .5-1zm-9.3.7a1 1 0 1 1 1 1 1 1 0 0 1-1-1zm5.8 3.2a3.6 3.6 0 0 1-4.6 0 .3.3 0 0 1 .4-.4 3 3 0 0 0 3.8 0 .3.3 0 0 1 .4.4zm-.4-2.2a1 1 0 1 1 1-1 1 1 0 0 1-1 1z"/></svg>',
-            'badge': 'Communities & Posts',
-            'desc': 'Automate text and link posts to relevant target subreddits.',
-            'accounts': reddit_accounts,
-            'is_connected': len(reddit_accounts) > 0,
-            'connect_url': '/accounts/reddit/connect/?next=/onboarding/connect/',
         },
     ]
     

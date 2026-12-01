@@ -32,13 +32,23 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 CSRF_TRUSTED_ORIGINS = [
-    'https://1b10-103-70-34-146.ngrok-free.app',
+    'https://feedbridge.tech',
+    'https://www.feedbridge.tech',
+    'https://excavate-slouching-zebra.ngrok-free.dev',
     'https://*.ngrok-free.app',
+    'https://*.ngrok-free.dev',
+    'https://*.ngrok.io',
     'https://growspace.solutions',
     'http://localhost:8000',
     'http://127.0.0.1:8000',
 ]
+
+_env_app_domain = os.environ.get('APP_DOMAIN', '').strip().rstrip('/')
+if _env_app_domain and _env_app_domain not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(_env_app_domain)
 
 
 # Application definition
@@ -90,17 +100,28 @@ WSGI_APPLICATION = 'autopost.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': os.getenv('DB_ENGINE', 'django.db.backends.postgresql'),
-        'NAME': os.getenv('DB_NAME', 'autopost'),
-        'USER': os.getenv('DB_USER', 'postgres'),
-        'PASSWORD': os.getenv('DB_PASSWORD', '1234'),
-        'HOST': os.getenv('DB_HOST', 'localhost'),
-        'PORT': os.getenv('DB_PORT', '5432'),
-        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+DB_ENGINE = os.getenv('DB_ENGINE', 'django.db.backends.sqlite3')
+
+if DB_ENGINE == 'django.db.backends.sqlite3':
+    _db_name = os.getenv('DB_NAME', 'db.sqlite3')
+    DATABASES = {
+        'default': {
+            'ENGINE': DB_ENGINE,
+            'NAME': _db_name if os.path.isabs(_db_name) else BASE_DIR / _db_name,
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': DB_ENGINE,
+            'NAME': os.getenv('DB_NAME', 'autopost'),
+            'USER': os.getenv('DB_USER', 'postgres'),
+            'PASSWORD': os.getenv('DB_PASSWORD', '1234'),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '5432'),
+            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '0')),
+        }
+    }
 
 
 # Password validation
@@ -200,13 +221,14 @@ SNAPCHAT_SCOPES = os.environ.get('SNAPCHAT_SCOPES', 'snapchat-profile-api snapch
 TIKTOK_CLIENT_KEY = os.environ.get('TIKTOK_CLIENT_KEY', '')
 TIKTOK_CLIENT_SECRET = os.environ.get('TIKTOK_CLIENT_SECRET', '')
 TIKTOK_REDIRECT_URI = os.environ.get('TIKTOK_REDIRECT_URI', '')
+TIKTOK_SCOPES = os.environ.get('TIKTOK_SCOPES', 'user.info.basic,video.upload,video.publish')
 
 # Razorpay Payments
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 
 # App Domain
-APP_DOMAIN = os.environ.get('APP_DOMAIN', 'https://1b10-103-70-34-146.ngrok-free.app')
+APP_DOMAIN = os.environ.get('APP_DOMAIN', 'https://excavate-slouching-zebra.ngrok-free.dev')
 
 # Authentication Settings
 LOGIN_URL = 'login'

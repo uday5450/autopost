@@ -1,0 +1,224 @@
+{% extends 'scheduler/base.html' %}
+
+{% block title %}TikTok Developer Setup &amp; Video Shoot Guide — FeedBridge{% endblock %}
+{% block page_title %}TikTok Setup &amp; Video Shoot Guide{% endblock %}
+
+{% block extra_head %}
+<style>
+    .tt-guide-wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 4rem;
+    }
+    .tt-hero {
+        background: linear-gradient(135deg, #09090b, #1e1b4b);
+        color: #fff;
+        border-radius: 18px;
+        padding: 2rem;
+        border: 1px solid rgba(254, 44, 85, 0.35);
+        margin-bottom: 1.75rem;
+    }
+    .tt-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+    .tt-card h2 {
+        font-size: 1.18rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .tt-card h3 {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 1rem 0 0.4rem;
+    }
+    .tt-card p, .tt-card li {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        line-height: 1.65;
+    }
+    .tt-card ul, .tt-card ol {
+        padding-left: 1.25rem;
+        margin: 0.4rem 0 0.75rem;
+    }
+    .tt-code {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.82rem;
+        overflow-x: auto;
+        margin: 0.65rem 0;
+        line-height: 1.5;
+    }
+    .tt-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1rem;
+        margin-top: 0.75rem;
+    }
+    .tt-mini-box {
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 1rem;
+    }
+    .tt-mini-box strong {
+        display: block;
+        color: var(--text-primary);
+        margin-bottom: 0.3rem;
+        font-size: 0.9rem;
+    }
+    .tt-badge-ok {
+        background: rgba(34, 197, 94, 0.2);
+        color: #4ade80;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .tt-badge-warn {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fbbf24;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tt-guide-wrap">
+    <div class="tt-hero">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <span style="font-size: 0.78rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #fe2c55;">
+                TikTok Content Posting API v2
+            </span>
+            {% if tiktok_configured %}
+            <span class="tt-badge-ok">✓ .env Credentials Ready</span>
+            {% else %}
+            <span class="tt-badge-warn">⚠ Configure .env First</span>
+            {% endif %}
+        </div>
+        <h1 style="font-size: 1.75rem; font-weight: 800; margin: 0 0 0.5rem;">
+            TikTok Developer Settings &amp; Complete Video Shoot Guide
+        </h1>
+        <p style="color: #cbd5e1; font-size: 0.95rem; max-width: 760px; margin-bottom: 1.25rem;">
+            Follow this step-by-step guide to configure your TikTok Developer App, record the required App Review demo video, and shoot/export high-performing vertical videos for automated posting.
+        </p>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="{% url 'connect_tiktok' %}" class="btn btn-primary" style="background: #fe2c55; border: none;">
+                Connect TikTok Account →
+            </a>
+            <a href="{% url 'account_list' %}" class="btn btn-secondary">
+                ← Back to Accounts
+            </a>
+        </div>
+    </div>
+
+    <!-- Section 1: Current App Config -->
+    <div class="tt-card">
+        <h2>1. Your Current FeedBridge <code>.env</code> Settings</h2>
+        <p>Make sure these exact values match your app configuration in the <strong>TikTok Developer Portal</strong>:</p>
+        <div class="tt-code">TIKTOK_CLIENT_KEY="{{ tiktok_client_key_masked|default:'your_client_key' }}"
+TIKTOK_REDIRECT_URI="{{ tiktok_redirect_uri|default:'https://your-ngrok-domain.ngrok-free.app/auth/tiktok/callback' }}"
+TIKTOK_SCOPES="{{ tiktok_scopes }}"
+APP_DOMAIN="{{ app_domain }}"</div>
+        <p style="font-size: 0.83rem; color: var(--text-muted);">
+            Tip: Whenever you restart <code>ngrok</code> and get a new HTTPS URL, update <code>TIKTOK_REDIRECT_URI</code> and <code>APP_DOMAIN</code> in <code>.env</code> and update the Redirect URI in TikTok Developer Portal.
+        </p>
+    </div>
+
+    <!-- Section 2: TikTok Developer Portal Settings -->
+    <div class="tt-card">
+        <h2>2. TikTok Developer Portal Configuration (Step-by-Step)</h2>
+        <ol>
+            <li>Open <a href="https://developers.tiktok.com/" target="_blank" rel="noopener">developers.tiktok.com</a> and log in with your TikTok developer account.</li>
+            <li>Go to <strong>Manage apps → Create an app</strong> (or open your existing app).</li>
+            <li>Under <strong>App details</strong>:
+                <ul>
+                    <li>Add your <strong>App Icon</strong> (1024×1024 PNG), <strong>App Name</strong> (e.g. FeedBridge), and <strong>Category</strong> (Social Networking / Productivity).</li>
+                    <li>Set <strong>Terms of Service URL</strong>: <code>{{ app_domain }}/terms/</code></li>
+                    <li>Set <strong>Privacy Policy URL</strong>: <code>{{ app_domain }}/privacy-policy/</code></li>
+                </ul>
+            </li>
+            <li>Click <strong>Add products</strong> and enable both:
+                <ul>
+                    <li><strong>Login Kit</strong> — set <strong>Redirect URI</strong> to exact match: <code>{{ tiktok_redirect_uri }}</code></li>
+                    <li><strong>Content Posting API</strong> — enable <strong>Direct Post</strong> (required for <code>video.publish</code>) and/or Draft upload (<code>video.upload</code>).</li>
+                </ul>
+            </li>
+            <li>Under <strong>Scopes</strong>, add and verify:
+                <ul>
+                    <li><code>user.info.basic</code> — read display name, avatar, and open_id</li>
+                    <li><code>video.upload</code> — send video to TikTok Inbox/Drafts</li>
+                    <li><code>video.publish</code> — publish video directly to TikTok profile</li>
+                </ul>
+            </li>
+            <li><strong>Sandbox Mode Testing (Before App Review):</strong>
+                <ul>
+                    <li>Go to <strong>Sandbox</strong> in the TikTok Developer Portal, create a Sandbox version, and add your personal TikTok account under <strong>Target Users</strong>.</li>
+                    <li>Note: While in Sandbox / unaudited mode, TikTok only allows <code>SELF_ONLY</code> (Private / Only Me) posts—FeedBridge automatically falls back to <code>SELF_ONLY</code> so your tests succeed without errors.</li>
+                </ul>
+            </li>
+            <li><strong>URL / Domain Verification (for PULL_FROM_URL):</strong> If you post via public media URL instead of uploading a local MP4 file, add and verify your domain under Content Posting API URL properties. Uploading a local file directly in FeedBridge uses <code>FILE_UPLOAD</code> and works without URL domain verification.</li>
+        </ol>
+    </div>
+
+    <!-- Section 3: App Review Demo Video Shoot Guide -->
+    <div class="tt-card">
+        <h2>3. TikTok App Review — Demo Video Shoot Guide (Required for Production)</h2>
+        <p>
+            To unlock <strong>Public posting</strong> in Production, TikTok App Review requires a clear <strong>screen-recorded demo video</strong> (MP4/MOV, 1–3 minutes, 1080p) showing the complete end-to-end user flow. Record this in one continuous take:
+        </p>
+        <ol>
+            <li><strong>Shot 1 — App Identity &amp; Login (0:00 – 0:20):</strong> Open FeedBridge in your browser showing the domain/URL bar clearly (<code>{{ app_domain }}</code>) and log in to your FeedBridge dashboard.</li>
+            <li><strong>Shot 2 — TikTok OAuth Flow (0:20 – 0:50):</strong> Click <strong>Accounts → Connect TikTok → Continue with TikTok OAuth 2.0</strong>. Show the official TikTok consent screen clearly displaying your app name and requested scopes (<code>user.info.basic</code>, <code>video.upload</code>, <code>video.publish</code>), click <strong>Authorize</strong>, and show the redirect back to FeedBridge with the connected TikTok profile chip.</li>
+            <li><strong>Shot 3 — Video Upload &amp; Post Creation (0:50 – 1:25):</strong> Go to <strong>Create Post / Studio</strong>, select the connected TikTok account, upload a valid vertical MP4 video, enter a caption/hashtags, and schedule it for 1–2 minutes ahead (or immediate posting).</li>
+            <li><strong>Shot 4 — Live Published Result on TikTok (1:25 – 2:00):</strong> Show the post status change to <strong>PUBLISHED</strong> in FeedBridge Posts, then open your TikTok profile/app on screen to prove the uploaded video appeared on TikTok with the exact caption.</li>
+        </ol>
+        <div class="tt-mini-box" style="margin-top: 0.75rem;">
+            <strong>App Review Video Checklist</strong>
+            <ul style="margin: 0;">
+                <li>Show the browser address bar and UI text clearly (no blurry cropping).</li>
+                <li>Match the exact App Name, Icon, and Redirect URI submitted in the Developer Portal.</li>
+                <li>Do not cut out the OAuth consent screen or token redirect step.</li>
+                <li>If testing Sandbox first, mention in your review notes that Sandbox posts are <code>SELF_ONLY</code> and Production switches to user-selected privacy.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Section 4: Video Shoot & Export Guide for Posting -->
+    <div class="tt-card">
+        <h2>4. Complete TikTok Video Shoot &amp; Export Guide (Creator Production)</h2>
+        <div class="tt-grid">
+            <div class="tt-mini-box">
+                <strong>📐 Resolution &amp; Framing</strong>
+                <p style="margin: 0;">Shoot vertically in <strong>9:16 (1080 × 1920 px)</strong> at <strong>30fps or 60fps</strong>. Keep faces and text inside the center safe zone—avoid the bottom 25% (caption area) and right 15% (like/share icons).</p>
+            </div>
+            <div class="tt-mini-box">
+                <strong>🎬 Export &amp; API Limits</strong>
+                <p style="margin: 0;">Export as <strong>MP4 (H.264 video + AAC audio)</strong>. TikTok Content Posting API accepts <strong>3 seconds to 10 minutes</strong> (best reach: 15–45s) and files up to <strong>4 GB</strong> (recommended &lt; 250 MB for fast upload).</p>
+            </div>
+            <div class="tt-mini-box">
+                <strong>💡 Lighting &amp; Hook Structure</strong>
+                <p style="margin: 0;">Use soft front key lighting (window or ring light at 45°), clean lapel/shotgun audio, and deliver your visual + spoken hook in the <strong>first 2–3 seconds</strong> with bold captions.</p>
+            </div>
+            <div class="tt-mini-box">
+                <strong>📅 Shooting &amp; Batch Workflow</strong>
+                <p style="margin: 0;">Batch-shoot 5–7 clips in one session using a tripod, trim dead air between sentences, export clean non-watermarked MP4s, and queue them in FeedBridge Studio for daily posting.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

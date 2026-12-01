@@ -308,17 +308,18 @@ def refresh_and_store(account):
 def auto_refresh_all_tokens():
     """
     Check all active accounts and refresh tokens that are approaching expiry.
-    Refreshes tokens that have less than 10 days remaining.
+    Refreshes Instagram tokens with <=10 days remaining and TikTok tokens within 1 hour of expiry.
     """
-    from scheduler.models import InstagramAccount
-    
+    from scheduler.models import InstagramAccount, TikTokAccount
+    from scheduler.services import tiktok_api
+
     accounts = InstagramAccount.objects.filter(is_active=True)
     results = []
-    
+
     for account in accounts:
         if not account.access_token or not account.token_expires_at:
             continue
-        
+
         days_remaining = account.token_days_remaining
         if days_remaining is not None and days_remaining <= 10:
             logger.info(
@@ -329,5 +330,23 @@ def auto_refresh_all_tokens():
                 'account': account.name,
                 'result': result,
             })
-    
+
+    tiktok_accounts = TikTokAccount.objects.filter(is_active=True)
+    for tt_acct in tiktok_accounts:
+        if (
+            not tt_acct.access_token
+            or tt_acct.access_token.startswith('mock_')
+            or not tt_acct.refresh_token
+            or not tt_acct.token_expires_at
+        ):
+            continue
+
+        if tt_acct.token_expires_at <= timezone.now() + timedelta(hours=1):
+            logger.info(f"TikTok token for {tt_acct.name} is near expiry. Refreshing...")
+            result = tiktok_api.refresh_access_token(tt_acct)
+            results.append({
+                'account': tt_acct.name,
+                'result': result,
+            })
+
     return results

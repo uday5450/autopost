@@ -265,7 +265,7 @@ def process_scheduled_posts():
             post.save(update_fields=['status', 'error_message'])
             logger.exception(f"Unexpected error processing Pinterest post {post.id}")
 
-    # ── Simulated TikTok Posts ───────────────────────────────────────
+    # ── TikTok Video Posts (Live API v2 + Simulated Fallback) ────────
     tt_posts = ScheduledPost.objects.filter(
         platform='TIKTOK',
         status='PENDING',
@@ -279,16 +279,46 @@ def process_scheduled_posts():
         try:
             post.status = 'PROCESSING'
             post.save(update_fields=['status'])
-            
-            import time
-            time.sleep(0.5)
-            
-            post.status = 'PUBLISHED'
-            post.published_at = timezone.now()
-            post.external_post_url = f"https://www.tiktok.com/@{post.tiktok_account.username}"
-            post.error_message = ''
-            post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
-            logger.info(f"TikTok post {post.id} published successfully (simulated).")
+
+            is_mock_account = (
+                not post.tiktok_account.access_token
+                or post.tiktok_account.access_token.startswith('mock_')
+            )
+
+            if is_mock_account:
+                import time
+                time.sleep(0.5)
+                post.status = 'PUBLISHED'
+                post.published_at = timezone.now()
+                post.external_post_url = f"https://www.tiktok.com/@{post.tiktok_account.username}"
+                post.error_message = ''
+                post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
+                logger.info(f"TikTok post {post.id} published successfully (simulated).")
+            else:
+                from scheduler.services import tiktok_api
+                video_path = (
+                    post.media_file.path
+                    if (post.media_file and hasattr(post.media_file, 'path') and os.path.isfile(post.media_file.path))
+                    else None
+                )
+                result = tiktok_api.publish_video(
+                    tiktok_account=post.tiktok_account,
+                    caption=post.caption or post.title or '',
+                    video_file_path=video_path,
+                    video_url=post.media_url,
+                )
+                if result.get('success'):
+                    post.status = 'PUBLISHED'
+                    post.published_at = timezone.now()
+                    post.external_post_url = result.get('post_url') or f"https://www.tiktok.com/@{post.tiktok_account.username}"
+                    post.error_message = ''
+                    post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
+                    logger.info(f"TikTok post {post.id} published via Content Posting API v2 (mode={result.get('mode')}).")
+                else:
+                    post.status = 'FAILED'
+                    post.error_message = result.get('error', 'TikTok video publishing failed.')
+                    post.save(update_fields=['status', 'error_message'])
+                    logger.error(f"TikTok post {post.id} failed: {post.error_message}")
         except Exception as e:
             post.status = 'FAILED'
             post.error_message = f'Unexpected error: {str(e)}'

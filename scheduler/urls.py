@@ -57,9 +57,13 @@ urlpatterns = [
     path('accounts/pinterest/connect/', views.connect_pinterest, name='connect_pinterest'),
     path('accounts/pinterest/<int:pk>/disconnect/', views.disconnect_pinterest, name='disconnect_pinterest'),
 
-    # TikTok Simulated Connect
+    # TikTok OAuth & Help
     path('accounts/tiktok/connect/', views.connect_tiktok, name='connect_tiktok'),
+    path('accounts/tiktok/login/', views.tiktok_login, name='tiktok_login'),
+    path('accounts/tiktok/help/', views.tiktok_help_view, name='tiktok_help'),
     path('accounts/tiktok/<int:pk>/disconnect/', views.disconnect_tiktok, name='disconnect_tiktok'),
+    path('auth/tiktok/callback', views.tiktok_callback, name='tiktok_callback'),
+    path('auth/tiktok/callback/', views.tiktok_callback, name='tiktok_callback_slash'),
 
     # LinkedIn Connect
     path('accounts/linkedin/connect/', views.connect_linkedin, name='connect_linkedin'),

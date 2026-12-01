@@ -494,6 +494,103 @@ class PostBridgeFeatureTests(TestCase):
         self.assertEqual(disc_resp.status_code, 200)
         self.assertFalse(BlueskyAccount.objects.filter(pk=bs_acc.pk).exists())
 
+    def test_tiktok_oauth_help_and_video_publishing(self):
+        """Test TikTok connect UI, help guide, OAuth login/callback, and live task publishing."""
+        from unittest.mock import patch
+        from django.test import override_settings
+        from scheduler.models import TikTokAccount
+        from scheduler.tasks import process_scheduled_posts
+
+        # 1. Connect page & Help & Guide page render cleanly
+        connect_resp = self.client.get('/accounts/tiktok/connect/')
+        self.assertEqual(connect_resp.status_code, 200)
+        self.assertIn('Connect TikTok for Video Posting', connect_resp.content.decode('utf-8'))
+
+        help_resp = self.client.get('/accounts/tiktok/help/')
+        self.assertEqual(help_resp.status_code, 200)
+        help_html = help_resp.content.decode('utf-8')
+        self.assertIn('TikTok Developer Settings', help_html)
+        self.assertIn('Video Shoot', help_html)
+
+        # 2. OAuth login redirect includes TikTok v2 authorize URL
+        with override_settings(
+            TIKTOK_CLIENT_KEY='test_client_key',
+            TIKTOK_CLIENT_SECRET='test_client_secret',
+            TIKTOK_REDIRECT_URI='https://example.com/auth/tiktok/callback',
+            TIKTOK_SCOPES='user.info.basic,video.upload,video.publish',
+        ):
+            login_resp = self.client.get('/accounts/tiktok/login/')
+            self.assertEqual(login_resp.status_code, 302)
+            self.assertIn('https://www.tiktok.com/v2/auth/authorize/', login_resp['Location'])
+            self.assertIn('client_key=test_client_key', login_resp['Location'])
+
+            session_state = self.client.session.get('tiktok_oauth_state')
+            self.assertTrue(session_state)
+
+            # 3. OAuth callback exchanges code & stores TikTokAccount
+            with patch('scheduler.services.tiktok_api.exchange_code_for_token') as mock_exchange, \
+                 patch('scheduler.services.tiktok_api.get_user_info') as mock_user:
+                mock_exchange.return_value = {
+                    'success': True,
+                    'access_token': 'live_tt_access_token',
+                    'refresh_token': 'live_tt_refresh_token',
+                    'expires_at': timezone.now() + timezone.timedelta(hours=24),
+                    'open_id': 'open_12345',
+                }
+                mock_user.return_value = {
+                    'success': True,
+                    'open_id': 'open_12345',
+                    'display_name': 'Creator Studio',
+                    'username': 'creator_studio',
+                    'avatar_url': 'https://example.com/avatar.jpg',
+                }
+
+                cb_resp = self.client.get(
+                    '/auth/tiktok/callback',
+                    {'code': 'auth_code_xyz', 'state': session_state},
+                )
+                self.assertEqual(cb_resp.status_code, 302)
+
+        tt_acct = TikTokAccount.objects.filter(user=self.user, username='creator_studio').first()
+        self.assertIsNotNone(tt_acct)
+        self.assertEqual(tt_acct.access_token, 'live_tt_access_token')
+
+        # 4. Schedule TikTok video post and process via live API publisher
+        tt_post = ScheduledPost.objects.create(
+            user=self.user,
+            platform='TIKTOK',
+            tiktok_account=tt_acct,
+            post_type='REEL',
+            title='My Shoot Video',
+            caption='Behind the scenes video shoot #fyp',
+            media_url='https://example.com/video.mp4',
+            scheduled_time=timezone.now() - timezone.timedelta(minutes=1),
+        )
+
+        with patch('scheduler.services.tiktok_api.publish_video') as mock_publish:
+            mock_publish.return_value = {
+                'success': True,
+                'publish_id': 'pub_999',
+                'mode': 'direct',
+                'status': 'PUBLISH_COMPLETE',
+                'post_url': 'https://www.tiktok.com/@creator_studio',
+            }
+            process_scheduled_posts()
+            mock_publish.assert_called_once()
+
+        tt_post.refresh_from_db()
+        self.assertEqual(tt_post.status, 'PUBLISHED')
+        self.assertEqual(tt_post.external_post_url, 'https://www.tiktok.com/@creator_studio')
+
+        # 5. Verify Reddit is hidden on Connect accounts & onboarding pages
+        accounts_resp = self.client.get('/accounts/')
+        self.assertEqual(accounts_resp.status_code, 200)
+        self.assertNotIn('Connect Reddit', accounts_resp.content.decode('utf-8'))
+
+        onboarding_resp = self.client.get('/onboarding/connect/')
+        self.assertEqual(onboarding_resp.status_code, 200)
+        self.assertNotIn('/accounts/reddit/connect/', onboarding_resp.content.decode('utf-8'))
+
 
 
 
