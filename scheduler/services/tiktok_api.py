@@ -366,15 +366,41 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
             err = data.get("error", {})
             err_code = err.get("code", "")
 
-        # Fallback to Draft/Inbox upload if Direct Post scope (video.publish) isn't authorized yet
+        # Fallback to Draft/Inbox upload if Direct Post scope isn't authorized yet,
+        # or if the target TikTok profile is Public while the app is unaudited/Sandbox.
         publish_mode = "direct"
-        if err_code in ("scope_not_authorized", "access_token_scope_insufficient"):
-            logger.info("Direct Post scope missing; falling back to TikTok Inbox Draft upload.")
-            resp = _init_inbox_upload()
-            data = resp.json() if resp.content else {}
-            err = data.get("error", {})
-            err_code = err.get("code", "")
-            publish_mode = "inbox"
+        if err_code in (
+            "scope_not_authorized",
+            "access_token_scope_insufficient",
+            "unaudited_client_can_only_post_to_private_accounts",
+        ):
+            logger.info(
+                f"Direct Post blocked ({err_code}); falling back to TikTok Inbox Draft upload."
+            )
+            inbox_resp = _init_inbox_upload()
+            inbox_data = inbox_resp.json() if inbox_resp.content else {}
+            inbox_err = inbox_data.get("error", {})
+            inbox_code = inbox_err.get("code", "")
+            if inbox_resp.status_code == 200 and inbox_code in (None, "ok"):
+                resp = inbox_resp
+                data = inbox_data
+                err = inbox_err
+                err_code = inbox_code
+                publish_mode = "inbox"
+            elif err_code == "unaudited_client_can_only_post_to_private_accounts":
+                return {
+                    "success": False,
+                    "error": (
+                        "TikTok Sandbox/unaudited Direct Post requires your TikTok test account to be set to "
+                        "'Private account' in the TikTok app (Settings and privacy → Privacy → Private account ON), "
+                        "or enable the 'video.upload' scope for Inbox Draft upload."
+                    ),
+                }
+            else:
+                resp = inbox_resp
+                data = inbox_data
+                err = inbox_err
+                err_code = inbox_code
 
         if resp.status_code != 200 or err_code not in (None, "ok"):
             err_msg = err.get("message") or err_code or f"HTTP {resp.status_code}: {resp.text}"

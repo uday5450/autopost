@@ -671,6 +671,26 @@ class PostBridgeFeatureTests(TestCase):
         pub_now_resp = self.client.post(f'/posts/{long_post.pk}/publish-now/')
         self.assertEqual(pub_now_resp.status_code, 302)
 
+        # 10. Verify Inbox Draft fallback when Sandbox Direct Post fails on a Public TikTok account
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'privacy_level_options': ['SELF_ONLY']}}),
+                _FakeResp(403, {'error': {'code': 'unaudited_client_can_only_post_to_private_accounts', 'message': 'Please review our integration guidelines'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_inbox_1', 'upload_url': 'https://open-upload.tiktokapis.com/inbox'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'SEND_TO_USER_INBOX'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            inbox_res = tiktok_api.publish_video(
+                tiktok_account=tt_acct,
+                caption=studio_post.caption,
+                video_file_path=studio_post.media_file.path,
+            )
+            self.assertTrue(inbox_res['success'])
+            self.assertEqual(inbox_res['mode'], 'inbox')
+            self.assertEqual(inbox_res['status'], 'SEND_TO_USER_INBOX')
+
 
 
 
