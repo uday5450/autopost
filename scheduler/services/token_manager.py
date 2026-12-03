@@ -341,7 +341,7 @@ def auto_refresh_all_tokens():
         ):
             continue
 
-        if tt_acct.token_expires_at <= timezone.now() + timedelta(hours=1):
+        if tt_acct.token_expires_at <= timezone.now() + timedelta(hours=12):
             logger.info(f"TikTok token for {tt_acct.name} is near expiry. Refreshing...")
             result = tiktok_api.refresh_access_token(tt_acct)
             results.append({

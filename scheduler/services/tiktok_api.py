@@ -358,6 +358,20 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
         err = data.get("error", {})
         err_code = err.get("code", "")
 
+        # Reactive token refresh if TikTok rejects the current access token
+        if (resp.status_code == 401 or err_code == "access_token_invalid") and tiktok_account.refresh_token:
+            logger.info(f"TikTok access token invalid/expired for {tiktok_account.name}; refreshing and retrying.")
+            refreshed = refresh_access_token(tiktok_account)
+            if refreshed.get("success"):
+                access_token = refreshed["access_token"]
+                headers["Authorization"] = f"Bearer {access_token}"
+                resp = _init_direct_post(chosen_privacy)
+                data = resp.json() if resp.content else {}
+                err = data.get("error", {})
+                err_code = err.get("code", "")
+            else:
+                return {"success": False, "error": f"TikTok token refresh failed: {refreshed.get('error')}"}
+
         # Sandbox / unaudited apps can only post as SELF_ONLY
         if err_code == "unaudited_client_can_only_post_to_private_accounts" and chosen_privacy != "SELF_ONLY":
             logger.info("TikTok app is unaudited/sandbox; retrying Direct Post with SELF_ONLY privacy.")

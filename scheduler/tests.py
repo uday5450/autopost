@@ -691,6 +691,28 @@ class PostBridgeFeatureTests(TestCase):
             self.assertEqual(inbox_res['mode'], 'inbox')
             self.assertEqual(inbox_res['status'], 'SEND_TO_USER_INBOX')
 
+        # 11. Verify reactive refresh_access_token + retry when TikTok returns 401 access_token_invalid
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(401, {'error': {'code': 'access_token_invalid'}}),  # creator_info
+                _FakeResp(401, {'error': {'code': 'access_token_invalid'}}),  # first init -> 401
+                _FakeResp(200, {'access_token': 'refreshed_tt_token', 'refresh_token': 'rotated_tt_refresh', 'expires_in': 86400}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_ref_1', 'upload_url': 'https://open-upload.tiktokapis.com/ref'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'PUBLISH_COMPLETE'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            ref_res = tiktok_api.publish_video(
+                tiktok_account=tt_acct,
+                caption='Auto refreshed post',
+                video_file_path=studio_post.media_file.path,
+            )
+            self.assertTrue(ref_res['success'])
+            tt_acct.refresh_from_db()
+            self.assertEqual(tt_acct.access_token, 'refreshed_tt_token')
+            self.assertEqual(tt_acct.refresh_token, 'rotated_tt_refresh')
+
 
 
 
