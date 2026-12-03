@@ -29,6 +29,7 @@ urlpatterns = [
     path('posts/', views.post_list, name='post_list'),
     path('posts/create/', views.create_post, name='create_post'),
     path('posts/<int:pk>/publish-now/', views.post_publish_now, name='post_publish_now'),
+    path('posts/<int:pk>/tiktok-status/', views.post_check_tiktok_status, name='post_check_tiktok_status'),
     path('posts/<int:pk>/cancel/', views.post_cancel, name='post_cancel'),
     path('posts/<int:pk>/retry/', views.post_retry, name='post_retry'),
     path('posts/<int:pk>/delete/', views.post_delete, name='post_delete'),

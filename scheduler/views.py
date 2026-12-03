@@ -834,6 +834,59 @@ def post_publish_now(request, pk):
 
 @login_required
 @require_POST
+def post_check_tiktok_status(request, pk):
+    """Check real TikTok Content Posting API publish status for a TikTok post."""
+    from scheduler.services import tiktok_api
+
+    post = get_object_or_404(ScheduledPost, pk=pk, user=request.user, platform='TIKTOK')
+    if not post.tiktok_account:
+        messages.error(request, 'No TikTok account linked to this post.')
+        return redirect('post_list')
+
+    tt_meta = (post.platform_customizations or {}).get('tiktok', {})
+    publish_id = tt_meta.get('publish_id', '')
+    if not publish_id:
+        if post.tiktok_account.access_token.startswith('mock_'):
+            messages.warning(request, 'This post used a simulated Demo TikTok account, not live TikTok OAuth.')
+        else:
+            messages.info(request, 'No publish_id was recorded for this older post. Please post a new video to track live TikTok status.')
+        return redirect('post_list')
+
+    res = tiktok_api.fetch_publish_status(post.tiktok_account, publish_id)
+    if not res.get('success'):
+        messages.error(request, f"Could not verify TikTok status: {res.get('error')}")
+        return redirect('post_list')
+
+    tt_status = res.get('status', 'UNKNOWN')
+    tt_meta['api_status'] = tt_status
+    post.platform_customizations = {**(post.platform_customizations or {}), 'tiktok': tt_meta}
+
+    if tt_status == 'FAILED':
+        fail_reason = res.get('data', {}).get('fail_reason', 'TikTok rejected the video after upload.')
+        post.status = 'FAILED'
+        post.error_message = fail_reason
+        post.save(update_fields=['status', 'error_message', 'platform_customizations'])
+        messages.error(request, f'TikTok rejected this post: {fail_reason}')
+    else:
+        post.save(update_fields=['platform_customizations'])
+        if tt_status == 'PUBLISH_COMPLETE':
+            messages.success(
+                request,
+                f'TikTok verified LIVE ({publish_id}): PUBLISH_COMPLETE! Check your TikTok Mobile App → Profile → 🔒 Private tab (in Sandbox).'
+            )
+        elif tt_status == 'SEND_TO_USER_INBOX':
+            messages.info(
+                request,
+                f'TikTok verified ({publish_id}): Sent to TikTok App Inbox! Open the TikTok Mobile App → Inbox → tap the notification to publish.'
+            )
+        else:
+            messages.info(request, f'TikTok live status ({publish_id}): {tt_status}')
+
+    return redirect('post_list')
+
+
+@login_required
+@require_POST
 def post_delete(request, pk):
     """Delete a post."""
     post = get_object_or_404(ScheduledPost, pk=pk, user=request.user)

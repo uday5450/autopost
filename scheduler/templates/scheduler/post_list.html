@@ -296,6 +296,22 @@
                             </span>
                             {% endif %}
 
+                            {% if post.platform == 'TIKTOK' and post.status == 'PUBLISHED' %}
+                                {% with tt_meta=post.platform_customizations.tiktok %}
+                                    {% if tt_meta.mode == 'mock' %}
+                                    <div style="font-size: 0.7rem; color: #f59e0b; margin-top: 0.3rem;">Demo Simulated</div>
+                                    {% elif tt_meta.mode == 'inbox' or tt_meta.api_status == 'SEND_TO_USER_INBOX' %}
+                                    <div style="font-size: 0.7rem; color: #38bdf8; margin-top: 0.3rem;" title="Open TikTok Mobile App → Inbox → tap notification to post">
+                                        📥 TikTok App Inbox ({{ tt_meta.api_status|default:"INBOX" }})
+                                    </div>
+                                    {% elif tt_meta.publish_id %}
+                                    <div style="font-size: 0.7rem; color: #34d399; margin-top: 0.3rem;" title="Publish ID: {{ tt_meta.publish_id }}">
+                                        ✓ {{ tt_meta.api_status|default:"DIRECT" }} · 🔒 Private in Sandbox
+                                    </div>
+                                    {% endif %}
+                                {% endwith %}
+                            {% endif %}
+
                             {% if post.error_message %}
                             <div style="font-size: 0.7rem; color: #f87171; margin-top: 0.3rem; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ post.error_message }}">
                                 {{ post.error_message }}
@@ -329,6 +345,14 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
                                         </svg>
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if post.platform == 'TIKTOK' and post.platform_customizations.tiktok.publish_id %}
+                                <form method="post" action="{% url 'post_check_tiktok_status' post.pk %}" class="inline-form" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-ghost btn-xs" title="Verify real status on TikTok API" style="padding: 0.25rem 0.5rem; color: #38bdf8; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.1); font-size: 0.7rem; font-weight: 700; cursor: pointer;">
+                                        Verify TikTok
                                     </button>
                                 </form>
                                 {% endif %}

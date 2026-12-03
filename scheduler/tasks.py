@@ -291,8 +291,15 @@ def process_scheduled_posts():
                 post.status = 'PUBLISHED'
                 post.published_at = timezone.now()
                 post.external_post_url = f"https://www.tiktok.com/@{post.tiktok_account.username}"
+                post.platform_customizations = {
+                    **(post.platform_customizations or {}),
+                    'tiktok': {'mode': 'mock', 'publish_id': '', 'api_status': 'SIMULATED'},
+                }
                 post.error_message = ''
-                post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
+                post.save(update_fields=[
+                    'status', 'published_at', 'external_post_url',
+                    'platform_customizations', 'error_message',
+                ])
                 logger.info(f"TikTok post {post.id} published successfully (simulated).")
             else:
                 from scheduler.services import tiktok_api
@@ -311,9 +318,23 @@ def process_scheduled_posts():
                     post.status = 'PUBLISHED'
                     post.published_at = timezone.now()
                     post.external_post_url = result.get('post_url') or f"https://www.tiktok.com/@{post.tiktok_account.username}"
+                    post.platform_customizations = {
+                        **(post.platform_customizations or {}),
+                        'tiktok': {
+                            'mode': result.get('mode', 'direct'),
+                            'publish_id': result.get('publish_id', ''),
+                            'api_status': result.get('status', 'PUBLISH_COMPLETE'),
+                        },
+                    }
                     post.error_message = ''
-                    post.save(update_fields=['status', 'published_at', 'external_post_url', 'error_message'])
-                    logger.info(f"TikTok post {post.id} published via Content Posting API v2 (mode={result.get('mode')}).")
+                    post.save(update_fields=[
+                        'status', 'published_at', 'external_post_url',
+                        'platform_customizations', 'error_message',
+                    ])
+                    logger.info(
+                        f"TikTok post {post.id} published via Content Posting API v2 "
+                        f"(mode={result.get('mode')}, status={result.get('status')}, publish_id={result.get('publish_id')})."
+                    )
                 else:
                     post.status = 'FAILED'
                     post.error_message = result.get('error', 'TikTok video publishing failed.')

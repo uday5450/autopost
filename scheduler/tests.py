@@ -713,6 +713,31 @@ class PostBridgeFeatureTests(TestCase):
             self.assertEqual(tt_acct.access_token, 'refreshed_tt_token')
             self.assertEqual(tt_acct.refresh_token, 'rotated_tt_refresh')
 
+        # 12. Verify real TikTok metadata (publish_id, mode) is saved and /posts/<pk>/tiktok-status/ works
+        tt_post.refresh_from_db()
+        self.assertEqual(tt_post.platform_customizations['tiktok']['publish_id'], 'pub_999')
+        self.assertEqual(tt_post.platform_customizations['tiktok']['mode'], 'direct')
+
+        posts_page = self.client.get('/posts/')
+        self.assertEqual(posts_page.status_code, 200)
+        self.assertIn('Verify TikTok', posts_page.content.decode('utf-8'))
+
+        with patch('scheduler.services.tiktok_api.fetch_publish_status') as mock_fetch:
+            mock_fetch.return_value = {'success': True, 'status': 'PUBLISH_COMPLETE', 'data': {}}
+            verify_resp = self.client.post(f'/posts/{tt_post.pk}/tiktok-status/', follow=True)
+            self.assertEqual(verify_resp.status_code, 200)
+            self.assertIn('PUBLISH_COMPLETE', verify_resp.content.decode('utf-8'))
+
+        # 13. Verify sidebar updates in base.html (X link udaysorthi63144, hidden API Keys/consultation, removed 30% referral)
+        dash_resp = self.client.get('/dashboard/')
+        self.assertEqual(dash_resp.status_code, 200)
+        dash_html = dash_resp.content.decode('utf-8')
+        self.assertIn('https://x.com/udaysorthi63144', dash_html)
+        self.assertNotIn('jackfriks', dash_html)
+        self.assertNotIn('<span>API Keys</span>', dash_html)
+        self.assertNotIn('Book consultation', dash_html)
+        self.assertNotIn('Earn 30% referral', dash_html)
+
 
 
 

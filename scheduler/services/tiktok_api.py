@@ -239,7 +239,41 @@ def _upload_file_chunks(upload_url, file_path):
     return {"success": True}
 
 
-def _poll_publish_status(access_token, publish_id, max_attempts=6, delay_seconds=3):
+def fetch_publish_status(tiktok_account, publish_id):
+    """Query TikTok's /v2/post/publish/status/fetch/ for a given publish_id."""
+    if not publish_id:
+        return {"success": False, "error": "No TikTok publish_id stored for this post."}
+
+    token_check = ensure_valid_token(tiktok_account)
+    if not token_check.get("success"):
+        return {"success": False, "error": token_check.get("error", "Invalid TikTok token.")}
+    if token_check.get("is_mock"):
+        return {"success": True, "status": "MOCK_SIMULATED", "data": {}}
+
+    url = f"{TIKTOK_API_BASE}/post/publish/status/fetch/"
+    headers = {
+        "Authorization": f"Bearer {tiktok_account.access_token}",
+        "Content-Type": "application/json; charset=UTF-8",
+    }
+    try:
+        resp = requests.post(url, headers=headers, json={"publish_id": publish_id}, timeout=15)
+        data = resp.json() if resp.content else {}
+        err = data.get("error", {})
+        if resp.status_code == 200 and err.get("code") in (None, "ok"):
+            status_data = data.get("data", {})
+            return {
+                "success": True,
+                "status": status_data.get("status", "UNKNOWN"),
+                "data": status_data,
+            }
+        err_msg = err.get("message") or err.get("code") or f"HTTP {resp.status_code}: {resp.text}"
+        return {"success": False, "error": err_msg}
+    except Exception as e:
+        logger.exception(f"TikTok status fetch error: {e}")
+        return {"success": False, "error": str(e)}
+
+
+def _poll_publish_status(access_token, publish_id, max_attempts=10, delay_seconds=3):
     """Poll TikTok publish status briefly to confirm upload processing result."""
     url = f"{TIKTOK_API_BASE}/post/publish/status/fetch/"
     headers = {
