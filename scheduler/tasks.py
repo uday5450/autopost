@@ -309,12 +309,13 @@ def process_scheduled_posts():
                     else None
                 )
                 tt_prefs = (post.platform_customizations or {}).get('tiktok', {})
+                tt_privacy = tt_prefs.get('privacy_level') or 'PUBLIC_TO_EVERYONE'
                 result = tiktok_api.publish_video(
                     tiktok_account=post.tiktok_account,
                     caption=post.caption or post.title or '',
                     video_file_path=video_path,
                     video_url=post.media_url,
-                    privacy_level=tt_prefs.get('privacy_level') or 'PUBLIC_TO_EVERYONE',
+                    privacy_level=tt_privacy,
                 )
                 if result.get('success'):
                     post.status = 'PUBLISHED'
@@ -325,7 +326,8 @@ def process_scheduled_posts():
                         'tiktok': {
                             **tt_prefs,
                             'mode': result.get('mode', 'direct'),
-                            'privacy_level': result.get('privacy_level', 'PUBLIC_TO_EVERYONE'),
+                            'privacy_level': result.get('privacy_level', tt_privacy),
+                            'privacy_note': result.get('privacy_note', ''),
                             'publish_id': result.get('publish_id', ''),
                             'api_status': result.get('status', 'PUBLISH_COMPLETE'),
                         },

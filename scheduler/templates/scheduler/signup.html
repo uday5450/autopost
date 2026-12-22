@@ -406,6 +406,62 @@
         box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45);
     }
 
+    .btn-google-auth {
+        width: 100%;
+        padding: 0.82rem 1rem;
+        background: var(--pb-card-bg-elevated);
+        color: var(--pb-text-main);
+        border: 1px solid var(--pb-input-border);
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.94rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        transition: all 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .btn-google-auth:hover {
+        border-color: #22c55e;
+        transform: translateY(-1px);
+        box-shadow: var(--pb-shadow-sm);
+    }
+
+    [data-theme="light"] .btn-google-auth {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+    }
+
+    [data-theme="light"] .btn-google-auth:hover {
+        background: #f8fafc !important;
+        border-color: #94a3b8 !important;
+    }
+
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin: 1.25rem 0;
+        color: var(--pb-text-dim);
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--pb-border);
+    }
+
     .auth-footer {
         text-align: center;
         margin-top: 1.75rem;
@@ -490,6 +546,19 @@
             <h2 class="auth-title">Create Your Account</h2>
             <p class="auth-subtitle">Join FeedBridge to automate and schedule content across 8+ social platforms.</p>
         </div>
+
+        <!-- Google OAuth Sign Up -->
+        <a href="{% url 'google_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn-google-auth">
+            <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+            </svg>
+            <span>Continue with Google</span>
+        </a>
+
+        <div class="auth-divider">or sign up with email</div>
 
         <!-- Signup Form -->
         <form method="POST" action="{% url 'signup' %}{% if next %}?next={{ next }}{% endif %}">

@@ -185,6 +185,11 @@ GOOGLE_OAUTH2_CLIENT_ID = os.environ.get('GOOGLE_OAUTH2_CLIENT_ID', '')
 GOOGLE_OAUTH2_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH2_CLIENT_SECRET', '')
 GOOGLE_OAUTH2_REDIRECT_URI = os.environ.get('GOOGLE_OAUTH2_REDIRECT_URI', 'http://localhost:8000/accounts/youtube/callback/')
 
+# Google Sign-In / Sign-Up OAuth 2.0 (falls back to GOOGLE_OAUTH2_* if unset)
+GOOGLE_LOGIN_CLIENT_ID = os.environ.get('GOOGLE_LOGIN_CLIENT_ID', '') or GOOGLE_OAUTH2_CLIENT_ID
+GOOGLE_LOGIN_CLIENT_SECRET = os.environ.get('GOOGLE_LOGIN_CLIENT_SECRET', '') or GOOGLE_OAUTH2_CLIENT_SECRET
+GOOGLE_LOGIN_REDIRECT_URI = os.environ.get('GOOGLE_LOGIN_REDIRECT_URI', '')
+
 # Facebook Developer Credentials
 FACEBOOK_APP_ID = os.environ.get('FACEBOOK_APP_ID', '')
 FACEBOOK_CLIENT_SECRET = os.environ.get('FACEBOOK_CLIENT_SECRET', '')

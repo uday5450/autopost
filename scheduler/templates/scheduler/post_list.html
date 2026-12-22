@@ -315,6 +315,11 @@
                                             🌍 Public
                                         {% endif %}
                                     </div>
+                                    {% if tt_meta.privacy_note %}
+                                    <div style="font-size: 0.68rem; color: #f59e0b; margin-top: 0.2rem; max-width: 190px; line-height: 1.3;" title="{{ tt_meta.privacy_note }}">
+                                        ⚠ {{ tt_meta.privacy_note|truncatechars:95 }}
+                                    </div>
+                                    {% endif %}
                                     {% endif %}
                                 {% endwith %}
                             {% endif %}

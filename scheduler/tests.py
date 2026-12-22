@@ -768,6 +768,159 @@ class PostBridgeFeatureTests(TestCase):
         pub_posts_html = self.client.get('/posts/').content.decode('utf-8')
         self.assertIn('Public', pub_posts_html)
 
+    def test_google_oauth_login_and_signup_flow(self):
+        """Test Google Login button rendering, OAuth redirect, new user signup, and existing user login."""
+        from unittest.mock import patch, MagicMock
+        from django.contrib.auth.models import User
+        from django.test import Client, override_settings
+        from scheduler.models import UserProfile
+
+        anon = Client()
+        login_page = anon.get('/accounts/login/')
+        self.assertEqual(login_page.status_code, 200)
+        self.assertIn('/auth/google/login/', login_page.content.decode('utf-8'))
+        self.assertIn('Continue with Google', login_page.content.decode('utf-8'))
+
+        signup_page = anon.get('/accounts/signup/')
+        self.assertEqual(signup_page.status_code, 200)
+        self.assertIn('/auth/google/login/', signup_page.content.decode('utf-8'))
+
+        with override_settings(
+            GOOGLE_LOGIN_CLIENT_ID='test-google-client-id',
+            GOOGLE_LOGIN_CLIENT_SECRET='test-google-client-secret',
+            GOOGLE_LOGIN_REDIRECT_URI='https://feedbridge.tech/auth/google/callback/',
+        ):
+            # 1. Start Google OAuth login with next=/studio/
+            start_resp = anon.get('/auth/google/login/?next=/studio/')
+            self.assertEqual(start_resp.status_code, 302)
+            auth_url = start_resp['Location']
+            self.assertIn('https://accounts.google.com/o/oauth2/v2/auth', auth_url)
+            self.assertIn('client_id=test-google-client-id', auth_url)
+            self.assertIn('scope=openid+email+profile', auth_url)
+            session_state = anon.session.get('google_oauth_state')
+            self.assertTrue(session_state)
+
+            # 2. Invalid state is rejected
+            bad_resp = anon.get('/auth/google/callback/', {'code': 'abc', 'state': 'wrong-state'})
+            self.assertEqual(bad_resp.status_code, 302)
+            self.assertEqual(bad_resp['Location'], '/accounts/login/')
+
+            # 3. Re-initiate and simulate valid Google callback for new user
+            anon.get('/auth/google/login/')
+            session_state = anon.session.get('google_oauth_state')
+
+            token_mock = MagicMock(status_code=200)
+            token_mock.json.return_value = {'access_token': 'google_access_123'}
+            info_mock = MagicMock(status_code=200)
+            info_mock.json.return_value = {
+                'email': 'NewGoogleUser@example.com',
+                'name': 'Google Creator',
+                'email_verified': True,
+            }
+
+            with patch('requests.post', return_value=token_mock), \
+                 patch('requests.get', return_value=info_mock):
+                cb_resp = anon.get('/auth/google/callback/', {'code': 'valid_code', 'state': session_state})
+                self.assertEqual(cb_resp.status_code, 302)
+                self.assertEqual(cb_resp['Location'], '/onboarding/connect/')
+
+            created_user = User.objects.filter(email='newgoogleuser@example.com').first()
+            self.assertIsNotNone(created_user)
+            self.assertEqual(created_user.first_name, 'Google Creator')
+            self.assertTrue(UserProfile.objects.filter(user=created_user, full_name='Google Creator').exists())
+
+            # 4. Existing user logging in again goes to next URL (/studio/) or dashboard
+            anon2 = Client()
+            anon2.get('/auth/google/login/?next=/studio/')
+            state2 = anon2.session.get('google_oauth_state')
+            with patch('requests.post', return_value=token_mock), \
+                 patch('requests.get', return_value=info_mock):
+                cb_resp2 = anon2.get('/auth/google/callback/', {'code': 'valid_code', 'state': state2})
+                self.assertEqual(cb_resp2.status_code, 302)
+                self.assertEqual(cb_resp2['Location'], '/studio/')
+
+    def test_tiktok_production_public_posting_defaults(self):
+        """Verify TikTok posts default to PUBLIC_TO_EVERYONE for approved production apps."""
+        from unittest.mock import patch
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from scheduler.models import TikTokAccount
+        from scheduler.services import tiktok_api
+        from scheduler.tasks import process_scheduled_posts
+
+        tt_acct = TikTokAccount.objects.create(
+            user=self.user,
+            name='Prod Creator',
+            username='prod_creator',
+            access_token='live_prod_token',
+            refresh_token='live_prod_refresh',
+            is_active=True,
+        )
+
+        # 1. Studio POST saves PUBLIC_TO_EVERYONE privacy_level by default
+        video_file = SimpleUploadedFile('public_clip.mp4', b'video-bytes', content_type='video/mp4')
+        resp = self.client.post('/studio/', {
+            'accounts_tt': [tt_acct.pk],
+            'post_type': 'REEL',
+            'title': 'Public TikTok Reel',
+            'caption': 'Public launch video! #launch',
+            'action_type': 'post_now',
+            'media_file': video_file,
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        post = ScheduledPost.objects.filter(
+            user=self.user, platform='TIKTOK', caption='Public launch video! #launch'
+        ).first()
+        self.assertIsNotNone(post)
+        self.assertEqual(post.platform_customizations['tiktok']['privacy_level'], 'PUBLIC_TO_EVERYONE')
+
+        # 2. Task runner passes PUBLIC_TO_EVERYONE and records it after publishing
+        class _FakeResp:
+            def __init__(self, status_code, payload):
+                self.status_code = status_code
+                self._payload = payload
+                self.content = b'{}'
+                self.text = str(payload)
+            def json(self):
+                return self._payload
+
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'privacy_level_options': ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_public_1', 'upload_url': 'https://open-upload.tiktokapis.com/pub'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'PUBLISH_COMPLETE'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            process_scheduled_posts()
+
+            init_call_json = mock_post.call_args_list[1].kwargs['json']
+            self.assertEqual(init_call_json['post_info']['privacy_level'], 'PUBLIC_TO_EVERYONE')
+
+        post.refresh_from_db()
+        self.assertEqual(post.status, 'PUBLISHED')
+        self.assertEqual(post.platform_customizations['tiktok']['privacy_level'], 'PUBLIC_TO_EVERYONE')
+
+        # 3. Direct publish_video call also defaults to PUBLIC_TO_EVERYONE even if creator_info fails
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(500, {'error': {'code': 'internal_error'}}),  # creator_info fails
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_public_2', 'upload_url': 'https://open-upload.tiktokapis.com/pub2'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'PUBLISH_COMPLETE'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            res = tiktok_api.publish_video(
+                tiktok_account=tt_acct,
+                caption='Direct fallback check',
+                video_file_path=post.media_file.path,
+            )
+            self.assertTrue(res['success'])
+            self.assertEqual(res['privacy_level'], 'PUBLIC_TO_EVERYONE')
+            init_payload = mock_post.call_args_list[1].kwargs['json']
+            self.assertEqual(init_payload['post_info']['privacy_level'], 'PUBLIC_TO_EVERYONE')
 
 
 

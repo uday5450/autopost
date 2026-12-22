@@ -105,5 +105,7 @@ urlpatterns = [
     path('accounts/login/', views.login_view, name='login'),
     path('accounts/signup/', views.signup_view, name='signup'),
     path('accounts/logout/', views.logout_view, name='logout'),
+    path('auth/google/login/', views.google_login, name='google_login'),
+    path('auth/google/callback/', views.google_login_callback, name='google_login_callback'),
     path('onboarding/connect/', views.onboarding_connect, name='onboarding_connect'),
 ]

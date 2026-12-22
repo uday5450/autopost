@@ -423,7 +423,11 @@ def create_post(request):
             created_count += 1
 
         # ── Create TikTok posts ────────────────────────────────────────
-        tt_privacy = request.POST.get('tt_privacy', 'PUBLIC_TO_EVERYONE').strip()
+        tt_privacy = (
+            request.POST.get('tt_privacy', '').strip()
+            or request.POST.get('tiktok_privacy_level', '').strip()
+            or 'PUBLIC_TO_EVERYONE'
+        )
         if tt_privacy not in ('PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'):
             tt_privacy = 'PUBLIC_TO_EVERYONE'
 
@@ -875,10 +879,17 @@ def post_check_tiktok_status(request, pk):
     else:
         post.save(update_fields=['platform_customizations'])
         if tt_status == 'PUBLISH_COMPLETE':
-            messages.success(
-                request,
-                f'TikTok verified LIVE ({publish_id}): PUBLISH_COMPLETE! Check your TikTok Mobile App → Profile → 🔒 Private tab (in Sandbox).'
-            )
+            privacy_used = tt_meta.get('privacy_level', 'PUBLIC_TO_EVERYONE')
+            if privacy_used == 'SELF_ONLY':
+                messages.success(
+                    request,
+                    f'TikTok verified LIVE ({publish_id}): PUBLISH_COMPLETE (Private / Only Me)! Check your TikTok Mobile App → Profile → 🔒 Private tab.'
+                )
+            else:
+                messages.success(
+                    request,
+                    f'TikTok verified LIVE ({publish_id}): PUBLISH_COMPLETE ({privacy_used})! Your video is live on your TikTok Profile.'
+                )
         elif tt_status == 'SEND_TO_USER_INBOX':
             messages.info(
                 request,
@@ -1591,6 +1602,189 @@ def onboarding_connect(request):
     }
     return render(request, 'scheduler/onboarding_connect.html', context)
 
+
+
+def _get_google_login_credentials():
+    """Return (client_id, client_secret) for Google Sign-In / Sign-Up."""
+    client_id = (
+        getattr(settings, 'GOOGLE_LOGIN_CLIENT_ID', '').strip()
+        or getattr(settings, 'GOOGLE_OAUTH2_CLIENT_ID', '').strip()
+    )
+    client_secret = (
+        getattr(settings, 'GOOGLE_LOGIN_CLIENT_SECRET', '').strip()
+        or getattr(settings, 'GOOGLE_OAUTH2_CLIENT_SECRET', '').strip()
+    )
+    return client_id, client_secret
+
+
+def _get_google_login_redirect_uri(request):
+    """Resolve the callback URI for Google Sign-In/Sign-Up OAuth 2.0."""
+    configured = getattr(settings, 'GOOGLE_LOGIN_REDIRECT_URI', '').strip()
+    if configured:
+        return configured
+    host = (request.get_host() or '').split(':')[0].lower()
+    if host in ('feedbridge.tech', 'www.feedbridge.tech'):
+        return 'https://feedbridge.tech/auth/google/callback/'
+    from django.urls import reverse
+    return request.build_absolute_uri(reverse('google_login_callback'))
+
+
+def _is_safe_next_url(next_url):
+    return bool(next_url and next_url.startswith('/') and not next_url.startswith('//'))
+
+
+def google_login(request):
+    """Redirect the user to Google's OAuth 2.0 consent screen for Sign-In / Sign-Up."""
+    import secrets
+    from urllib.parse import urlencode
+
+    next_url = request.GET.get('next', '')
+    if request.user.is_authenticated:
+        if _is_safe_next_url(next_url):
+            return redirect(next_url)
+        return redirect('dashboard')
+
+    client_id, client_secret = _get_google_login_credentials()
+    if not client_id or not client_secret:
+        messages.error(request, 'Google login is not configured yet. Please sign in with email and password.')
+        return redirect('login')
+
+    redirect_uri = _get_google_login_redirect_uri(request)
+    state = secrets.token_urlsafe(24)
+
+    request.session['google_oauth_state'] = state
+    request.session['google_login_redirect_uri'] = redirect_uri
+    if _is_safe_next_url(next_url):
+        request.session['google_auth_next'] = next_url
+    else:
+        request.session.pop('google_auth_next', None)
+    request.session.modified = True
+
+    params = {
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'access_type': 'online',
+        'prompt': 'select_account',
+    }
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}")
+
+
+def google_login_callback(request):
+    """Handle Google OAuth 2.0 callback, authenticate/create user, and redirect into app."""
+    import requests as http_requests
+    import secrets
+
+    oauth_error = request.GET.get('error')
+    if oauth_error:
+        messages.error(request, 'Google sign-in was cancelled or denied.')
+        return redirect('login')
+
+    code = request.GET.get('code')
+    returned_state = request.GET.get('state')
+    expected_state = request.session.pop('google_oauth_state', None)
+    redirect_uri = request.session.pop('google_login_redirect_uri', None) or _get_google_login_redirect_uri(request)
+    next_url = request.session.pop('google_auth_next', None)
+
+    if not code or not expected_state or returned_state != expected_state:
+        messages.error(request, 'Google sign-in verification failed. Please try again.')
+        return redirect('login')
+
+    client_id, client_secret = _get_google_login_credentials()
+    if not client_id or not client_secret:
+        messages.error(request, 'Google login is not configured.')
+        return redirect('login')
+
+    try:
+        token_resp = http_requests.post(
+            'https://oauth2.googleapis.com/token',
+            data={
+                'code': code,
+                'client_id': client_id,
+                'client_secret': client_secret,
+                'redirect_uri': redirect_uri,
+                'grant_type': 'authorization_code',
+            },
+            timeout=15,
+        )
+        token_data = token_resp.json()
+    except Exception:
+        messages.error(request, 'Unable to reach Google authentication servers. Please try again.')
+        return redirect('login')
+
+    access_token = token_data.get('access_token')
+    if token_resp.status_code != 200 or not access_token:
+        err_msg = token_data.get('error_description') or token_data.get('error') or 'Token exchange failed'
+        messages.error(request, f'Google login failed: {err_msg}')
+        return redirect('login')
+
+    try:
+        userinfo_resp = http_requests.get(
+            'https://www.googleapis.com/oauth2/v3/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=15,
+        )
+        userinfo = userinfo_resp.json()
+    except Exception:
+        messages.error(request, 'Unable to fetch your Google profile. Please try again.')
+        return redirect('login')
+
+    email = (userinfo.get('email') or '').strip().lower()
+    if userinfo_resp.status_code != 200 or not email:
+        messages.error(request, 'Google account did not provide an email address.')
+        return redirect('login')
+
+    full_name = (userinfo.get('name') or email.split('@')[0]).strip()
+    first_name = full_name[:150]
+
+    user = User.objects.filter(email__iexact=email).first() or User.objects.filter(username__iexact=email).first()
+    is_new_user = False
+
+    if user:
+        if not user.is_active:
+            messages.error(request, 'Your account is disabled. Please contact support.')
+            return redirect('login')
+        if not user.first_name and first_name:
+            user.first_name = first_name
+            user.save(update_fields=['first_name'])
+        UserProfile.objects.get_or_create(
+            user=user,
+            defaults={'full_name': full_name[:255]}
+        )
+    else:
+        is_new_user = True
+        base_username = email[:150]
+        username = base_username
+        while User.objects.filter(username=username).exists():
+            suffix = secrets.token_hex(3)
+            username = f"{base_username[:140]}_{suffix}"
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=None,
+            first_name=first_name,
+        )
+        UserProfile.objects.create(
+            user=user,
+            full_name=full_name[:255],
+            onboarding_completed=False,
+        )
+
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+
+    if is_new_user:
+        messages.success(request, f'Welcome to FeedBridge, {full_name}! Let’s connect your social channels to start scheduling. 🚀')
+        if _is_safe_next_url(next_url) and not next_url.startswith('/dashboard'):
+            return redirect(next_url)
+        return redirect('onboarding_connect')
+
+    messages.success(request, f'Welcome back, {user.first_name or email}! 👋')
+    if _is_safe_next_url(next_url):
+        return redirect(next_url)
+    return redirect('dashboard')
 
 
 def login_view(request):

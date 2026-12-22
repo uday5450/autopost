@@ -342,6 +342,7 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
     creator_info = query_creator_info(access_token)
     options = creator_info.get("data", {}).get("privacy_level_options", []) if creator_info.get("success") else []
 
+    privacy_note = ""
     if requested_privacy and (not options or requested_privacy in options):
         chosen_privacy = requested_privacy
     elif options:
@@ -351,6 +352,12 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
                 break
         else:
             chosen_privacy = "PUBLIC_TO_EVERYONE"
+        if chosen_privacy != (requested_privacy or "PUBLIC_TO_EVERYONE"):
+            privacy_note = (
+                f"TikTok creator_info limited privacy options to {options}. "
+                "Ensure your TikTok profile is set to Public (not Private account) in the TikTok app."
+            )
+            logger.warning(privacy_note)
     else:
         chosen_privacy = requested_privacy or "PUBLIC_TO_EVERYONE"
 
@@ -417,7 +424,12 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
 
         # Sandbox / unaudited apps can only post as SELF_ONLY
         if err_code == "unaudited_client_can_only_post_to_private_accounts" and chosen_privacy != "SELF_ONLY":
-            logger.info("TikTok app is unaudited/sandbox; retrying Direct Post with SELF_ONLY privacy.")
+            privacy_note = (
+                "TikTok returned 'unaudited_client_can_only_post_to_private_accounts': "
+                "Direct Post is still treated as unaudited/Sandbox for this token or app. "
+                "Reconnect TikTok to get a fresh Production token and verify Content Posting API → Direct Post audit is approved."
+            )
+            logger.warning(privacy_note)
             actual_privacy = "SELF_ONLY"
             resp = _init_direct_post("SELF_ONLY")
             data = resp.json() if resp.content else {}
@@ -486,6 +498,7 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
             "publish_id": publish_id,
             "mode": publish_mode,
             "privacy_level": "SELF_ONLY" if publish_mode == "inbox" else actual_privacy,
+            "privacy_note": privacy_note,
             "status": status_res.get("status", "PUBLISH_COMPLETE"),
             "post_url": post_url,
         }
