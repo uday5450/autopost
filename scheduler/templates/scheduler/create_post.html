@@ -609,7 +609,14 @@
                         <!-- TikTok Tab -->
                         <div id="tab-tt" class="platform-tab-pane" style="display: none;">
                             <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem;">TikTok Caption & Hashtags</label>
-                            <textarea name="caption_tiktok" id="caption_tiktok" rows="3" placeholder="Quick punchy caption for TikTok..." style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.9rem; background: #fafafa;"></textarea>
+                            <textarea name="caption_tiktok" id="caption_tiktok" rows="3" placeholder="Quick punchy caption for TikTok..." style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.9rem; background: #fafafa; margin-bottom: 0.75rem;"></textarea>
+                            <label for="tt_privacy" style="display: block; font-weight: 600; font-size: 0.82rem; margin-bottom: 0.35rem;">TikTok Visibility (Who can view)</label>
+                            <select name="tt_privacy" id="tt_privacy" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.88rem; background: #fafafa;">
+                                <option value="PUBLIC_TO_EVERYONE" selected>🌍 Public (Everyone)</option>
+                                <option value="FOLLOWER_OF_CREATOR">👥 Followers</option>
+                                <option value="MUTUAL_FOLLOW_FRIENDS">🤝 Friends (Mutual Followers)</option>
+                                <option value="SELF_ONLY">🔒 Private (Only Me)</option>
+                            </select>
                         </div>
 
                         <!-- LinkedIn Tab -->

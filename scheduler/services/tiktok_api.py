@@ -335,17 +335,26 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
 
     access_token = tiktok_account.access_token
 
-    # Determine allowed privacy level from creator_info
-    chosen_privacy = privacy_level
-    if not chosen_privacy:
-        creator_info = query_creator_info(access_token)
-        options = creator_info.get("data", {}).get("privacy_level_options", []) if creator_info.get("success") else []
-        if "PUBLIC_TO_EVERYONE" in options:
-            chosen_privacy = "PUBLIC_TO_EVERYONE"
-        elif "SELF_ONLY" in options:
-            chosen_privacy = "SELF_ONLY"
+    # Determine allowed privacy level from creator_info (defaults to PUBLIC_TO_EVERYONE for Production)
+    allowed_privacies = ("PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY")
+    requested_privacy = privacy_level if privacy_level in allowed_privacies else None
+
+    creator_info = query_creator_info(access_token)
+    options = creator_info.get("data", {}).get("privacy_level_options", []) if creator_info.get("success") else []
+
+    if requested_privacy and (not options or requested_privacy in options):
+        chosen_privacy = requested_privacy
+    elif options:
+        for candidate in ("PUBLIC_TO_EVERYONE", "FOLLOWER_OF_CREATOR", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"):
+            if candidate in options:
+                chosen_privacy = candidate
+                break
         else:
-            chosen_privacy = "SELF_ONLY"
+            chosen_privacy = "PUBLIC_TO_EVERYONE"
+    else:
+        chosen_privacy = requested_privacy or "PUBLIC_TO_EVERYONE"
+
+    actual_privacy = chosen_privacy
 
     # Build source_info
     if has_local_file:
@@ -409,6 +418,7 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
         # Sandbox / unaudited apps can only post as SELF_ONLY
         if err_code == "unaudited_client_can_only_post_to_private_accounts" and chosen_privacy != "SELF_ONLY":
             logger.info("TikTok app is unaudited/sandbox; retrying Direct Post with SELF_ONLY privacy.")
+            actual_privacy = "SELF_ONLY"
             resp = _init_direct_post("SELF_ONLY")
             data = resp.json() if resp.content else {}
             err = data.get("error", {})
@@ -475,6 +485,7 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
             "success": True,
             "publish_id": publish_id,
             "mode": publish_mode,
+            "privacy_level": "SELF_ONLY" if publish_mode == "inbox" else actual_privacy,
             "status": status_res.get("status", "PUBLISH_COMPLETE"),
             "post_url": post_url,
         }

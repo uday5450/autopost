@@ -306,7 +306,14 @@
                                     </div>
                                     {% elif tt_meta.publish_id %}
                                     <div style="font-size: 0.7rem; color: #34d399; margin-top: 0.3rem;" title="Publish ID: {{ tt_meta.publish_id }}">
-                                        ✓ {{ tt_meta.api_status|default:"DIRECT" }} · 🔒 Private in Sandbox
+                                        ✓ {{ tt_meta.api_status|default:"DIRECT" }} ·
+                                        {% if tt_meta.privacy_level == 'SELF_ONLY' %}
+                                            🔒 Private
+                                        {% elif tt_meta.privacy_level == 'MUTUAL_FOLLOW_FRIENDS' or tt_meta.privacy_level == 'FOLLOWER_OF_CREATOR' %}
+                                            👥 Friends/Followers
+                                        {% else %}
+                                            🌍 Public
+                                        {% endif %}
                                     </div>
                                     {% endif %}
                                 {% endwith %}

@@ -738,6 +738,36 @@ class PostBridgeFeatureTests(TestCase):
         self.assertNotIn('Book consultation', dash_html)
         self.assertNotIn('Earn 30% referral', dash_html)
 
+        # 14. Verify Production PUBLIC_TO_EVERYONE default privacy in Studio, publish_video, and /posts/
+        self.assertEqual(studio_post.platform_customizations['tiktok']['privacy_level'], 'PUBLIC_TO_EVERYONE')
+        with patch('scheduler.services.tiktok_api.requests.post') as mock_post, \
+             patch('scheduler.services.tiktok_api.requests.put') as mock_put:
+            mock_post.side_effect = [
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'privacy_level_options': ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'publish_id': 'pub_live_1', 'upload_url': 'https://open-upload.tiktokapis.com/live'}}),
+                _FakeResp(200, {'error': {'code': 'ok'}, 'data': {'status': 'PUBLISH_COMPLETE'}}),
+            ]
+            mock_put.return_value = _FakeResp(201, {})
+
+            pub_res = tiktok_api.publish_video(
+                tiktok_account=tt_acct,
+                caption='Public Production Video',
+                video_file_path=studio_post.media_file.path,
+                privacy_level='PUBLIC_TO_EVERYONE',
+            )
+            self.assertTrue(pub_res['success'])
+            self.assertEqual(pub_res['privacy_level'], 'PUBLIC_TO_EVERYONE')
+            init_payload = mock_post.call_args_list[1].kwargs['json']
+            self.assertEqual(init_payload['post_info']['privacy_level'], 'PUBLIC_TO_EVERYONE')
+
+        studio_post.status = 'PUBLISHED'
+        studio_post.platform_customizations = {
+            'tiktok': {'mode': 'direct', 'privacy_level': 'PUBLIC_TO_EVERYONE', 'publish_id': 'pub_live_1', 'api_status': 'PUBLISH_COMPLETE'}
+        }
+        studio_post.save()
+        pub_posts_html = self.client.get('/posts/').content.decode('utf-8')
+        self.assertIn('Public', pub_posts_html)
+
 
 
 

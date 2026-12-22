@@ -423,6 +423,10 @@ def create_post(request):
             created_count += 1
 
         # ── Create TikTok posts ────────────────────────────────────────
+        tt_privacy = request.POST.get('tt_privacy', 'PUBLIC_TO_EVERYONE').strip()
+        if tt_privacy not in ('PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'):
+            tt_privacy = 'PUBLIC_TO_EVERYONE'
+
         for tt_id in selected_tt_ids:
             try:
                 tt_acct = TikTokAccount.objects.get(pk=tt_id, user=request.user, is_active=True)
@@ -439,6 +443,7 @@ def create_post(request):
                 media_url=built_media_url,
                 thumbnail_url=built_thumb_url,
                 scheduled_time=parsed_time,
+                platform_customizations={'tiktok': {'privacy_level': tt_privacy}},
             )
             if saved_media_file_name:
                 post.media_file.name = saved_media_file_name
