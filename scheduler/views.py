@@ -1270,7 +1270,15 @@ def tiktok_callback(request):
         }
     )
 
-    messages.success(request, f"TikTok account '{display_name}' connected via OAuth 2.0! 🎵")
+    granted_scopes = token_res.get('scope', '')
+    if granted_scopes and 'video.publish' not in granted_scopes:
+        messages.warning(
+            request,
+            f"TikTok connected '{display_name}', but 'video.publish' scope was not granted (granted: {granted_scopes}). "
+            "Videos will go to TikTok Inbox until 'video.publish' (Direct Post) is approved and authorized."
+        )
+    else:
+        messages.success(request, f"TikTok account '{display_name}' connected via OAuth 2.0! 🎵")
     return redirect('account_list')
 
 

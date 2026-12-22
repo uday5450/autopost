@@ -444,8 +444,13 @@ def publish_video(tiktok_account, caption="", video_file_path=None, video_url=No
             "access_token_scope_insufficient",
             "unaudited_client_can_only_post_to_private_accounts",
         ):
-            logger.info(
-                f"Direct Post blocked ({err_code}); falling back to TikTok Inbox Draft upload."
+            direct_err_detail = err.get("message") or err_code
+            privacy_note = (
+                f"Direct Post rejected by TikTok ({err_code}: {direct_err_detail}) — "
+                "sent to TikTok System Notifications/Inbox instead."
+            )
+            logger.warning(
+                f"Direct Post blocked ({err_code}: {direct_err_detail}); falling back to TikTok Inbox Draft upload."
             )
             inbox_resp = _init_inbox_upload()
             inbox_data = inbox_resp.json() if inbox_resp.content else {}
